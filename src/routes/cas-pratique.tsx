@@ -1,28 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { CAL_BOOKING_URL, SiteShell } from "@/components/SiteShell";
+import { CAL_BOOKING_URL } from "@/components/SiteShell";
 
 export const Route = createFileRoute("/cas-pratique")({
   head: () => ({
     meta: [
-      { title: "Cas pratique : Lundi, 8 h 57 - AXEM IMPACT-360" },
-      { name: "description", content: "Simulation concrète : 3 tâches à la main vs relecture de brouillons IA, puis estimation de votre propre processus." },
+      { title: "Lundi, 8 h 57 - AXEM IA" },
+      { name: "description", content: "Rendre l'IA simple, rentable et actionnable. Cas pratique : à la main vs avec l'IA et votre relecture." },
     ],
   }),
   component: CasPratique,
 });
 
-type Phase =
-  | "intro"
-  | "manual-1"
-  | "manual-2"
-  | "manual-3"
-  | "bridge"
-  | "ai-0"
-  | "ai-1"
-  | "ai-2"
-  | "result"
-  | "you";
+type Phase = "intro" | "manual-1" | "manual-2" | "manual-3" | "bridge" | "ai-0" | "ai-1" | "ai-2" | "result" | "you";
 
 const DRAFTS = [
   {
@@ -58,23 +48,21 @@ function CasPratique() {
   const [msg, setMsg] = useState("");
   const [devisInput, setDevisInput] = useState("");
 
-  // Phase IA
   const [caught, setCaught] = useState(false);
   const [draftCorrected, setDraftCorrected] = useState(false);
   const [typedLen, setTypedLen] = useState(0);
 
-  // Calculateur personnel
-  const [freq, setFreq] = useState(15);
-  const [manualMin, setManualMin] = useState(15);
-  const [reviewMin, setReviewMin] = useState(5);
-  const [variability, setVariability] = useState<"same" | "diff">("same");
+  const [nVal, setNVal] = useState(15);
+  const [dVal, setDVal] = useState(15);
+  const [rVal, setRVal] = useState(5);
+  const [kind, setKind] = useState<"same" | "diff">("same");
 
   useEffect(() => {
     const running = phase.startsWith("manual-") || phase.startsWith("ai-");
     if (!running) return;
     const id = window.setInterval(() => {
       setElapsed(Math.round((Date.now() - startRef.current) / 1000));
-    }, 250);
+    }, 300);
     return () => window.clearInterval(id);
   }, [phase]);
 
@@ -118,292 +106,326 @@ function CasPratique() {
     setPhase("ai-0");
   };
 
-  const currentDraftIdx = phase.startsWith("ai-") ? Number(phase.split("-")[1]) : 0;
-  const currentDraft = DRAFTS[currentDraftIdx]!;
-  const displayedDraftText = draftCorrected && currentDraft.fixedTxt ? currentDraft.fixedTxt : currentDraft.txt.slice(0, typedLen);
+  const idx = phase.startsWith("ai-") ? Number(phase.split("-")[1]) : 0;
+  const draft = DRAFTS[idx]!;
+  const draftText = draftCorrected && draft.fixedTxt ? draft.fixedTxt : draft.txt.slice(0, typedLen);
 
-  const monthlyHours = Math.round((Math.max(0, manualMin - reviewMin) * freq * 4) / 60);
-  const verdict =
-    monthlyHours < 3
-      ? { title: "Pas besoin d'un projet IA.", body: "Un bon modèle de document suffit sans doute. Autant le savoir avant d'investir." }
-      : variability === "same"
-        ? { title: "Un outil à construire ensemble.", body: "Une tâche répétitive se prête à l'automatisation, avec votre validation humaine avant envoi." }
-        : { title: "Former votre équipe d'abord.", body: "Quand chaque cas diffère, ce sont vos équipes qui doivent savoir utiliser l'IA sur vos propres dossiers." };
+  const g = Math.max(0, ((dVal - rVal) * nVal * 4) / 60);
+  const h = Math.round(g);
+  const [v, w] =
+    g < 3
+      ? ["Pas besoin d'un projet IA.", "Un bon modèle de document suffit sans doute. Autant le savoir avant de payer."]
+      : kind === "same"
+        ? ["Un outil à construire ensemble.", "Une tâche répétitive se prête à l'automatisation, avec votre validation avant envoi."]
+        : ["Former votre équipe d'abord.", "Quand chaque cas diffère, ce sont vos équipes qui doivent savoir s'en servir, sur vos propres dossiers."];
 
   return (
-    <SiteShell
-      eyebrow="Cas pratique interactif - Menuiserie Lambert"
-      title={phase === "intro" ? "Lundi, 8 h 57." : phase === "you" ? "Votre corvée, vos chiffres." : "De l'exécution manuelle à la supervision IA."}
-      lead="Rendre l'IA simple, rentable et actionnable : expérimentez en 60 secondes pourquoi la validation humaine reste indispensable."
-    >
-      {phase === "intro" && (
-        <section className="card case-card">
-          <p className="case-lead">
-            Vous dirigez la Menuiserie Lambert. Avant votre réunion, trois corvées : <strong>un devis, une relance, un compte rendu</strong>.
-          </p>
-          <p className="muted">Faites-les d'abord à la main. Le chrono tourne. Aucune donnée n'est enregistrée.</p>
-          <div className="result__actions">
-            <button type="button" className="btn" onClick={startManual}>
-              Commencer mon lundi -&gt;
-            </button>
-          </div>
-        </section>
-      )}
-
-      {phase === "manual-1" && (
-        <section className="card case-card">
-          <div className="case-head">
-            <span>À la main - 1 / 3</span>
-            <strong>{elapsed} s</strong>
-          </div>
-          <h2>Le devis</h2>
-          <p>« Bonjour, il nous faudrait <strong>14 étagères en chêne</strong>. » - Mme Roux</p>
-          <p className="muted">Tarif : <strong>85 € l'unité</strong>. Remise de <strong>10 %</strong> à partir de 10 pièces.</p>
-          <label className="case-label" htmlFor="devis-calc">Total à facturer, en euros (€)</label>
-          <input
-            id="devis-calc"
-            type="number"
-            inputMode="decimal"
-            value={devisInput}
-            onChange={(e) => setDevisInput(e.target.value)}
-            placeholder="Ex. 1071"
-          />
-          {msg && <p className="case-msg">{msg}</p>}
-          <div className="result__actions">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                if (Number(devisInput) === 1071) {
-                  setMsg("");
-                  setPhase("manual-2");
-                } else {
-                  setErrs((e) => e + 1);
-                  setMsg("Ce total est faux. Mme Roux attend, recomptez.");
-                }
-              }}
-            >
-              Envoyer le devis
-            </button>
-          </div>
-        </section>
-      )}
-
-      {phase === "manual-2" && (
-        <section className="card case-card">
-          <div className="case-head">
-            <span>À la main - 2 / 3</span>
-            <strong>{elapsed} s</strong>
-          </div>
-          <h2>La relance</h2>
-          <p>Nous sommes le <strong>27 avril</strong>. Quelle facture faut-il relancer ?</p>
-          <div className="case-opts">
-            {[
-              "Garage Petit - échéance 30 avril - non payée",
-              "École Jaurès - échéance 2 avril - payée",
-              "Hôtel du Parc - échéance 12 avril - non payée",
-              "Cabinet Morel - échéance 5 mai - non payée",
-              "Boulangerie Noé - échéance 20 avril - payée",
-            ].map((label, i) => (
-              <button
-                key={label}
-                type="button"
-                className="choice case-opt"
-                onClick={() => {
-                  if (i === 2) {
-                    setMsg("");
-                    setPhase("manual-3");
-                  } else {
-                    setErrs((e) => e + 1);
-                    setMsg("Pas celle-là. Regardez la date et le statut de paiement.");
-                  }
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {msg && <p className="case-msg">{msg}</p>}
-        </section>
-      )}
-
-      {phase === "manual-3" && (
-        <section className="card case-card">
-          <div className="case-head">
-            <span>À la main - 3 / 3</span>
-            <strong>{elapsed} s</strong>
-          </div>
-          <h2>Le compte rendu</h2>
-          <p>
-            Notes de vendredi : « Chantier Roux décalé. Karim devait appeler le fournisseur mais il est en congé, <strong>Léa reprend</strong>. Paul fait le planning. Voir aussi la camionnette (Paul ?) non, c'est moi. »
-          </p>
-          <p>Qui appelle le fournisseur ?</p>
-          <div className="case-opts">
-            {["Karim", "Léa", "Paul", "Vous"].map((name, i) => (
-              <button
-                key={name}
-                type="button"
-                className="choice case-opt"
-                onClick={() => {
-                  if (i === 1) {
-                    setManualSec(Math.round((Date.now() - startRef.current) / 1000));
-                    setMsg("");
-                    setPhase("bridge");
-                  } else {
-                    setErrs((e) => e + 1);
-                    setMsg("Relisez les notes attentivement.");
-                  }
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          {msg && <p className="case-msg">{msg}</p>}
-        </section>
-      )}
-
-      {phase === "bridge" && (
-        <section className="card case-card">
-          <h2>
-            Fait en <span className="gold">{manualSec} secondes</span>
-            {errs ? `, avec ${errs} erreur${errs > 1 ? "s" : ""}` : ""}.
-          </h2>
-          <p>
-            Même lundi, semaine suivante. Cette fois, l'IA prépare les trois brouillons. <strong>Vous relisez, puis vous validez.</strong> Rien ne part sans votre accord.
-          </p>
-          <div className="result__actions">
-            <button type="button" className="btn" onClick={startAi}>
-              Passer avec l'IA -&gt;
-            </button>
-          </div>
-        </section>
-      )}
-
-      {phase.startsWith("ai-") && (
-        <section className="card case-card">
-          <div className="case-head">
-            <span>Avec l'IA - {currentDraftIdx + 1} / 3</span>
-            <strong>{elapsed} s</strong>
-          </div>
-          <h2>{currentDraft.name}</h2>
-          <p className="muted">{currentDraft.src}</p>
-          <div className="case-draft">
-            <small>Brouillon préparé par l'IA</small>
-            <p>{displayedDraftText}</p>
-          </div>
-          {msg && <p className="case-msg">{msg}</p>}
-          <div className="result__actions">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                if (currentDraftIdx < 2) {
-                  setPhase(`ai-${currentDraftIdx + 1}` as Phase);
-                } else {
-                  setAiSec(Math.round((Date.now() - startRef.current) / 1000));
-                  setPhase("result");
-                }
-              }}
-            >
-              {draftCorrected ? "Envoyer la version corrigée" : "Valider et envoyer"}
-            </button>
-            {!draftCorrected && (
-              <button
-                type="button"
-                className="btn btn--ghost"
-                onClick={() => {
-                  if (currentDraft.bad) {
-                    setCaught(true);
-                    setDraftCorrected(true);
-                    setMsg("Bien vu : 20 x 40 € moins 10 % font 720 €, pas 760 €. Corrigé.");
-                  } else {
-                    setMsg("Ce brouillon est juste. Vous pouvez le valider.");
-                  }
-                }}
-              >
-                Il y a une erreur
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-
-      {phase === "result" && (
-        <section className="card case-card">
-          <div className="case-duo">
-            <div className="case-stat">
-              <strong>{manualSec} s</strong>
-              <span>à la main</span>
-            </div>
-            <div className="case-stat is-gold">
-              <strong>{aiSec} s</strong>
-              <span>avec l'IA et votre relecture</span>
-            </div>
-          </div>
-          <h2>{caught ? "Vous avez repéré le piège." : "Vous avez envoyé un devis faux."}</h2>
-          <p>
-            {caught
-              ? "L'IA prépare vite, mais elle peut se tromper. Votre équipe doit savoir où regarder."
-              : "M. Faure a reçu 760 € au lieu de 720 €. L'IA allait vite, et elle s'est trompée."}
-          </p>
-          <p><strong>Un outil ne suffit pas : il faut une équipe formée qui s'en sert.</strong></p>
-          <p className="muted">Temps mesurés sur ce cas pratique avec brouillons préparés. Ce n'est pas une promesse de gain.</p>
-          <div className="result__actions">
-            <button type="button" className="btn" onClick={() => setPhase("you")}>
-              Et chez vous ? -&gt;
-            </button>
-          </div>
-        </section>
-      )}
-
-      {phase === "you" && (
-        <div className="grid2">
-          <section className="card case-card">
-            <h2>Votre corvée, vos chiffres.</h2>
-            <div className="fields">
-              <label>
-                <span>Elle revient : <strong>{freq} fois par semaine</strong></span>
-                <input type="range" min={1} max={100} value={freq} onChange={(e) => setFreq(Number(e.target.value))} />
-              </label>
-              <label>
-                <span>Elle prend : <strong>{manualMin} minutes à la main</strong></span>
-                <input type="range" min={2} max={90} value={manualMin} onChange={(e) => setManualMin(Number(e.target.value))} />
-              </label>
-              <label>
-                <span>Avec un brouillon préparé, relire prendrait : <strong>{reviewMin} minutes</strong> (votre hypothèse)</span>
-                <input type="range" min={1} max={60} value={reviewMin} onChange={(e) => setReviewMin(Number(e.target.value))} />
-              </label>
-              <label>
-                <span>Et d'une fois à l'autre ?</span>
-                <select value={variability} onChange={(e) => setVariability(e.target.value as "same" | "diff")}>
-                  <option value="same">Elle se ressemble beaucoup</option>
-                  <option value="diff">Chaque cas est différent</option>
-                </select>
-              </label>
-            </div>
-          </section>
-
-          <section className="card result">
-            <p className="eyebrow">Estimation mensuelle (4 semaines)</p>
-            <div className="case-big">{monthlyHours} h</div>
-            <p className="muted">récupérables par mois environ, selon vos hypothèses.</p>
-            <h2>{verdict.title}</h2>
-            <p>{verdict.body}</p>
-            <div className="result__actions">
-              <Link to="/diagnostic" className="btn">
-                Lancer le diagnostic complet -&gt;
-              </Link>
-              <a href={CAL_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="btn btn--ghost">
-                Prendre un rendez-vous (30 min)
-              </a>
-              <button type="button" className="btn btn--ghost" onClick={() => setPhase("intro")}>
-                Rejouer
-              </button>
-            </div>
-          </section>
+    <div className="cp-shell">
+      <header className="cp-header">
+        <div className="cp-header__left">
+          <Link to="/" className="cp-logo">
+            axem<sup>IA</sup>
+          </Link>
+          <span>Rendre l'IA simple, rentable et actionnable.</span>
         </div>
-      )}
-    </SiteShell>
+        <div className="cp-header__nav">
+          <Link to="/" className="cp-back">
+            &lt;- Retour au site
+          </Link>
+          <Link to="/diagnostic" className="cp-back">
+            Diagnostic complet -&gt;
+          </Link>
+        </div>
+      </header>
+
+      <main className="cp-main" aria-live="polite">
+        {phase === "intro" && (
+          <>
+            <h1>
+              Lundi,
+              <br />
+              <em>8 h 57.</em>
+            </h1>
+            <p>Vous dirigez la Menuiserie Lambert. Avant votre réunion, trois corvées : un devis, une relance, un compte rendu.</p>
+            <p>Faites-les d'abord à la main. Le chrono tourne.</p>
+            <button type="button" className="cp-btn" onClick={startManual}>
+              Commencer mon lundi
+            </button>
+          </>
+        )}
+
+        {phase === "manual-1" && (
+          <>
+            <div className="cp-tag">
+              <span>À la main · 1/3</span>
+              <span>{elapsed} s</span>
+            </div>
+            <div className="cp-card">
+              <h2>Le devis</h2>
+              <p>
+                « Bonjour, il nous faudrait <b>14 étagères en chêne</b>. » - Mme Roux
+              </p>
+              <p>
+                Tarif : <b>85 € l'unité</b>. Remise de <b>10 %</b> à partir de 10 pièces.
+              </p>
+              <label htmlFor="cp-devis">Total à facturer, en euros</label>
+              <input
+                id="cp-devis"
+                type="number"
+                inputMode="decimal"
+                value={devisInput}
+                onChange={(e) => setDevisInput(e.target.value)}
+              />
+              <button
+                type="button"
+                className="cp-btn"
+                onClick={() => {
+                  if (Number(devisInput) === 1071) {
+                    setMsg("");
+                    setPhase("manual-2");
+                  } else {
+                    setErrs((e) => e + 1);
+                    setMsg("Ce total est faux. Mme Roux attend, recomptez.");
+                  }
+                }}
+              >
+                Envoyer le devis
+              </button>
+              <p className="cp-msg">{msg}</p>
+            </div>
+          </>
+        )}
+
+        {phase === "manual-2" && (
+          <>
+            <div className="cp-tag">
+              <span>À la main · 2/3</span>
+              <span>{elapsed} s</span>
+            </div>
+            <div className="cp-card">
+              <h2>La relance</h2>
+              <p>
+                Nous sommes le <b>27 avril</b>. Quelle facture faut-il relancer ?
+              </p>
+              {[
+                "Garage Petit · échéance 30 avril · non payée",
+                "École Jaurès · échéance 2 avril · payée",
+                "Hôtel du Parc · échéance 12 avril · non payée",
+                "Cabinet Morel · échéance 5 mai · non payée",
+                "Boulangerie Noé · échéance 20 avril · payée",
+              ].map((opt, i) => (
+                <button
+                  key={opt}
+                  type="button"
+                  className="cp-btn cp-opt"
+                  onClick={() => {
+                    if (i === 2) {
+                      setMsg("");
+                      setPhase("manual-3");
+                    } else {
+                      setErrs((e) => e + 1);
+                      setMsg("Pas celle-là. Regardez la date et le paiement.");
+                    }
+                  }}
+                >
+                  {opt}
+                </button>
+              ))}
+              <p className="cp-msg">{msg}</p>
+            </div>
+          </>
+        )}
+
+        {phase === "manual-3" && (
+          <>
+            <div className="cp-tag">
+              <span>À la main · 3/3</span>
+              <span>{elapsed} s</span>
+            </div>
+            <div className="cp-card">
+              <h2>Le compte rendu</h2>
+              <p>
+                Notes de vendredi : « Chantier Roux décalé. Karim devait appeler le fournisseur mais il est en congé, <b>Léa reprend</b>. Paul fait le planning. Voir aussi la camionnette (Paul ?) non, c'est moi. »
+              </p>
+              <p>Qui appelle le fournisseur ?</p>
+              {["Karim", "Léa", "Paul", "Vous"].map((opt, i) => (
+                <button
+                  key={opt}
+                  type="button"
+                  className="cp-btn cp-opt"
+                  onClick={() => {
+                    if (i === 1) {
+                      setManualSec(Math.round((Date.now() - startRef.current) / 1000));
+                      setMsg("");
+                      setPhase("bridge");
+                    } else {
+                      setErrs((e) => e + 1);
+                      setMsg("Relisez les notes.");
+                    }
+                  }}
+                >
+                  {opt}
+                </button>
+              ))}
+              <p className="cp-msg">{msg}</p>
+            </div>
+          </>
+        )}
+
+        {phase === "bridge" && (
+          <>
+            <h2>
+              Fait en <em>{manualSec} secondes</em>
+              {errs ? `, avec ${errs} erreur${errs > 1 ? "s" : ""}` : ""}.
+            </h2>
+            <p>
+              Même lundi, semaine suivante. Cette fois, l'IA prépare les trois brouillons. <b>Vous relisez, puis vous validez.</b> Rien ne part sans votre accord.
+            </p>
+            <button type="button" className="cp-btn" onClick={startAi}>
+              Passer avec l'IA
+            </button>
+          </>
+        )}
+
+        {phase.startsWith("ai-") && (
+          <>
+            <div className="cp-tag">
+              <span>Avec l'IA · {idx + 1}/3</span>
+              <span>{elapsed} s</span>
+            </div>
+            <div className="cp-card">
+              <h2>{draft.name}</h2>
+              <p>
+                <small>{draft.src}</small>
+              </p>
+              <hr className="cp-hr" />
+              <p>
+                <b>Brouillon de l'IA</b>
+                <br />
+                <span>{draftText}</span>
+              </p>
+              <div className="cp-actions">
+                <button
+                  type="button"
+                  className="cp-btn"
+                  onClick={() => {
+                    if (idx < 2) {
+                      setPhase(`ai-${idx + 1}` as Phase);
+                    } else {
+                      setAiSec(Math.round((Date.now() - startRef.current) / 1000));
+                      setPhase("result");
+                    }
+                  }}
+                >
+                  {draftCorrected ? "Envoyer la version corrigée" : "Valider et envoyer"}
+                </button>
+                {!draftCorrected && (
+                  <button
+                    type="button"
+                    className="cp-btn cp-btn--alt"
+                    onClick={() => {
+                      if (draft.bad) {
+                        setCaught(true);
+                        setDraftCorrected(true);
+                        setMsg("Bien vu : 20 x 40 € moins 10 % font 720 €, pas 760 €. Corrigé.");
+                      } else {
+                        setMsg("Ce brouillon est juste. Vous pouvez le valider.");
+                      }
+                    }}
+                  >
+                    Il y a une erreur
+                  </button>
+                )}
+              </div>
+              <p className="cp-msg">{msg}</p>
+            </div>
+          </>
+        )}
+
+        {phase === "result" && (
+          <>
+            <div className="cp-duo">
+              <div>
+                <div className="cp-big cp-big--ink">{manualSec} s</div>
+                <span>à la main</span>
+              </div>
+              <div>
+                <div className="cp-big">{aiSec} s</div>
+                <span>avec l'IA et votre relecture</span>
+              </div>
+            </div>
+            <div className="cp-card">
+              <h2>{caught ? <>Vous avez <em>repéré le piège.</em></> : <>Vous avez envoyé <em>un devis faux.</em></>}</h2>
+              <p>
+                {caught
+                  ? "L'IA prépare vite, mais elle peut se tromper. Votre équipe doit savoir où regarder."
+                  : "M. Faure a reçu 760 € au lieu de 720 €. L'IA allait vite, et elle s'est trompée."}
+              </p>
+              <p>
+                <b>Un outil ne suffit pas : il faut une équipe formée qui s'en sert.</b>
+              </p>
+            </div>
+            <p>
+              <small>Temps mesurés sur ce jeu, avec des brouillons écrits à l'avance. Ce n'est pas une promesse de gain.</small>
+            </p>
+            <button type="button" className="cp-btn" onClick={() => setPhase("you")}>
+              Et chez vous ?
+            </button>
+          </>
+        )}
+
+        {phase === "you" && (
+          <>
+            <h2>
+              Votre corvée, <em>vos chiffres.</em>
+            </h2>
+            <div className="cp-card">
+              <label htmlFor="cp-n">
+                Elle revient : <output>{nVal}</output> fois par semaine
+              </label>
+              <input id="cp-n" type="range" min={1} max={100} value={nVal} onChange={(e) => setNVal(Number(e.target.value))} />
+
+              <label htmlFor="cp-d">
+                Elle prend : <output>{dVal}</output> minutes à la main
+              </label>
+              <input id="cp-d" type="range" min={2} max={90} value={dVal} onChange={(e) => setDVal(Number(e.target.value))} />
+
+              <label htmlFor="cp-r">
+                Avec un brouillon préparé, relire prendrait : <output>{rVal}</output> minutes (votre hypothèse)
+              </label>
+              <input id="cp-r" type="range" min={1} max={60} value={rVal} onChange={(e) => setRVal(Number(e.target.value))} />
+
+              <label htmlFor="cp-k">Et d'une fois à l'autre ?</label>
+              <select id="cp-k" value={kind} onChange={(e) => setKind(e.target.value as "same" | "diff")}>
+                <option value="same">Elle se ressemble beaucoup</option>
+                <option value="diff">Chaque cas est différent</option>
+              </select>
+            </div>
+
+            <div className="cp-card" aria-live="polite">
+              <div className="cp-big">{h} h</div>
+              <p>récupérables par mois environ, selon vos hypothèses (4 semaines).</p>
+              <h2>{v}</h2>
+              <p>{w}</p>
+              <div className="cp-actions">
+                <a className="cp-btn" href={CAL_BOOKING_URL} target="_blank" rel="noopener noreferrer">
+                  Prendre rendez-vous avec AXEM
+                </a>
+                <Link className="cp-btn cp-btn--alt" to="/diagnostic">
+                  Lancer mon diagnostic ROI
+                </Link>
+              </div>
+            </div>
+            <button type="button" className="cp-btn cp-btn--alt" onClick={() => setPhase("intro")}>
+              Rejouer
+            </button>
+          </>
+        )}
+      </main>
+
+      <footer className="cp-footer">
+        <span>Entreprise et données fictives de démonstration. Rien n'est enregistré ni envoyé.</span>
+      </footer>
+    </div>
   );
 }

@@ -11,13 +11,13 @@ import { CHAPTER_COUNT, SCENE_MARKERS, readScroll, scrollToChapter, store, type 
 
 const World = lazy(() => import("./scene/World"));
 
-const CHAPTER_TARGETS = [0, 1.25, 2.4, 3.55, 4.45, 5.6, 6.82, 7.52, 8.75] as const;
+const CHAPTER_TARGETS = [0, 1.04, 2.4, 3.34, 4.24, 5.6, 6.82, 7.22, 8.75] as const;
 
 const BEATS: Record<string, [number, number]> = {
   hero: [-1, 0.32],
   atrium: [0.92, 1.76],
   stair: [1.95, 2.9],
-  aura: [3.26, 3.84],
+  aura: [3.22, 3.88],
   door: [3.92, 4.08],
   azura: [4.1, 4.94],
   breath: [4.95, 5.07],
@@ -25,7 +25,7 @@ const BEATS: Record<string, [number, number]> = {
   seam: [5.93, 6.07],
   letters: [6.22, 6.6],
   axem: [6.7, 6.96],
-  studio: [7.22, 7.9],
+  studio: [7.08, 7.88],
   contact: [8.48, 9.5],
 };
 const FADE = 0.07;
@@ -203,17 +203,19 @@ function ProjectBeat({ id, right, onOpen }: { id: ProjectId; right?: boolean; on
   if (id === "aura") {
     return (
       <Beat id="aura" className="beat--project">
-        <p className="eyebrow" style={{ marginTop: 0 }}>La méthode</p>
+        <p className="eyebrow" style={{ marginTop: 0 }}>La méthode · Faites défiler pour voir chaque pilier</p>
         <h2 className="project__title project__title--md">{p.title}</h2>
         <p className="project__tag">{p.tagline}</p>
         <p className="project__desc"><strong>De l'idée au résultat. Chaque étape compte.</strong></p>
-        <p className="project__desc">{p.desc}</p>
         <ul className="axem-markers" aria-label="Les quatre piliers AXEM">
           <li><span className="gold-letter">A</span>NALYSER</li>
           <li>E<span className="gold-letter">X</span>PLORER</li>
           <li><span className="gold-letter">E</span>XPÉRIMENTER</li>
           <li><span className="gold-letter">M</span>ESURER</li>
         </ul>
+        <p className="method-conclusion">
+          <strong>La technologie est un moyen. L'impact est l'objectif.</strong>
+        </p>
         <div className="project__cta">
           <button type="button" className="btn" onClick={() => onOpen("aura")}>
             Découvrir notre méthode <Arrow />
@@ -225,10 +227,6 @@ function ProjectBeat({ id, right, onOpen }: { id: ProjectId; right?: boolean; on
             Lancer mon diagnostic IA
           </Link>
         </div>
-        <p className="method-conclusion">
-          <span>Chaque étape rapproche votre entreprise d'un impact concret.</span>
-          <strong>La technologie est un moyen. L'impact est l'objectif.</strong>
-        </p>
       </Beat>
     );
   }

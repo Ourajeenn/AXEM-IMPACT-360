@@ -512,10 +512,10 @@ export function Studio() {
           ))}
         </group>
       </group>
-      <ScrollDot id="studio-1" size={0.06} color="#fff3d6" />
-      <ScrollDot id="studio-2" size={0.06} color="#fff3d6" />
-      <ScrollDot id="studio-3" size={0.06} color="#fff3d6" />
-      <ScrollDot id="studio-4" size={0.06} color="#fff3d6" />
+      <ScrollDot id="studio-1" size={0.075} color="#ffd7a3" />
+      <ScrollDot id="studio-2" size={0.075} color="#ffd7a3" />
+      <ScrollDot id="studio-3" size={0.075} color="#ffd7a3" />
+      <ScrollDot id="studio-4" size={0.075} color="#ffd7a3" />
     </>
   );
 }

@@ -631,3 +631,44 @@ body {
 .case-stat.is-gold { border-color: var(--bronze); background: rgba(185, 155, 117, 0.12); }
 .case-stat strong, .case-big { font-family: "Cinzel", serif; font-size: clamp(34px, 5vw, 54px); font-weight: 400; color: var(--bronze-hi); line-height: 1; }
 
+/* ---------- Cas pratique fidèle au code source lundi-8h57.html ---------- */
+.cp-shell {
+  --cp-b: #2349ff;
+  --cp-c: #faf6ea;
+  --cp-i: #0b0d12;
+  background: var(--cp-c);
+  color: var(--cp-i);
+  font: 17px/1.5 "Inter", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.cp-header, .cp-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; font-size: 14px; flex-wrap: wrap; }
+.cp-header__left, .cp-header__nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cp-logo { font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 22px; letter-spacing: 0.12em; color: var(--cp-i); text-decoration: none; }
+.cp-logo sup { color: var(--cp-b); font-size: 12px; }
+.cp-back { color: var(--cp-i); text-decoration: none; font-weight: 500; padding: 5px 12px; border: 1.5px solid var(--cp-i); border-radius: 99px; font-size: 13px; }
+.cp-back:hover { background: var(--cp-i); color: var(--cp-c); }
+.cp-main { flex: 1; width: 100%; max-width: 760px; margin: auto; padding: 24px; }
+.cp-main h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(40px, 9vw, 84px); line-height: 1; }
+.cp-main h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin-bottom: 12px; }
+.cp-main em { color: var(--cp-b); font-style: italic; }
+.cp-main p { margin: 12px 0; }
+.cp-btn { font: 600 17px "Inter", sans-serif; background: var(--cp-b); color: var(--cp-c); border: 2px solid var(--cp-b); border-radius: 99px; padding: 12px 24px; cursor: pointer; text-decoration: none; display: inline-block; margin: 6px 6px 0 0; }
+.cp-btn--alt { background: none; color: var(--cp-i); border-color: var(--cp-i); }
+.cp-btn:focus-visible, .cp-main input:focus-visible, .cp-main select:focus-visible { outline: 3px solid var(--cp-i); outline-offset: 3px; }
+.cp-card { background: #ffffff; border: 2px solid var(--cp-i); border-radius: 16px; padding: 20px; box-shadow: 6px 6px 0 var(--cp-i); margin: 16px 0; }
+.cp-tag { display: flex; justify-content: space-between; font-weight: 600; color: var(--cp-b); }
+.cp-main input[type="number"], .cp-main select { font: inherit; padding: 10px; border: 2px solid var(--cp-i); border-radius: 8px; width: 100%; background: #ffffff; color: var(--cp-i); }
+.cp-opt { display: block; width: 100%; text-align: left; background: #ffffff; color: var(--cp-i); border-color: var(--cp-i); border-radius: 10px; }
+.cp-opt:hover { background: #f2f4ff; border-color: var(--cp-b); }
+.cp-msg { min-height: 1.5em; font-weight: 600; color: var(--cp-b); }
+.cp-big { font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(48px, 12vw, 104px); line-height: 1; color: var(--cp-b); }
+.cp-big--ink { color: var(--cp-i); }
+.cp-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+.cp-card label { display: block; margin: 14px 0 4px; font-weight: 600; }
+.cp-main input[type="range"] { width: 100%; accent-color: var(--cp-b); }
+.cp-hr { border: 0; border-top: 1px solid rgba(11, 13, 18, 0.2); margin: 12px 0; }
+.cp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+
