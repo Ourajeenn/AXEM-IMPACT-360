@@ -240,14 +240,14 @@ body {
 .link { margin-top: 22px; font-size: 13px; font-weight: 500 !important; padding-bottom: 5px; border-bottom: 1px solid var(--limestone) !important; }
 .hero { inset: 0; max-width: none; padding: var(--pad); padding-bottom: calc(var(--pad) + 60px); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; transform: none; }
 .hero__scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(14, 17, 19, 0.72), rgba(14, 17, 19, 0) 58%), radial-gradient(120% 90% at 0% 100%, rgba(14, 17, 19, 0.6), transparent 60%); }
-.hero__title { font-size: clamp(42px, 7.6vw, 132px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 200; }
+.hero__title { font-size: clamp(28px, 5vw, 84px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 200; max-width: min(980px, calc(100vw - 2 * var(--pad) - 70px)); }
 .hero__line { display: block; white-space: nowrap; }
-.hero__line--1 { font-weight: 400; padding-left: clamp(0px, 4vw, 0.52em); }
+.hero__line--1 { font-weight: 400; padding-left: clamp(0px, 2vw, 0.35em); }
 .hero__mask { display: inline-block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; vertical-align: top; }
 .hero__char { display: inline-block; transform: translateY(105%); transition: transform 0.8s var(--ease); transition-delay: calc(var(--i) * 20ms + 120ms); }
 .is-ready .hero__char { transform: translateY(0%); }
 .hero__char.is-bronze { color: var(--bronze-hi); }
-.hero__sub { font-size: clamp(15px, 1.25vw, 18px) !important; color: var(--ivory) !important; max-width: 360px !important; margin: 22px 0 26px !important; }
+.hero__sub { font-size: clamp(15px, 1.25vw, 18px) !important; color: var(--ivory) !important; max-width: 440px !important; margin: 20px 0 24px !important; }
 .hero__scroll { position: absolute; right: calc(var(--pad) + 19px); bottom: calc(var(--pad) + 20px); height: 64px; width: 1px; }
 .hero__scroll-line { position: absolute; inset: 0; background: var(--hair); overflow: hidden; }
 .hero__scroll-line::after { content: ""; position: absolute; left: 0; width: 100%; height: 40%; top: -40%; background: var(--bronze-hi); animation: drip 2.2s linear infinite; }

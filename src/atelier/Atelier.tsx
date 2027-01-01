@@ -118,8 +118,8 @@ function Fallback() {
   return (
     <main className="doc">
       <p className="wordmark">{BRAND}</p>
-      <h1>Parcourez mon travail</h1>
-      <p className="doc__lead">Un atelier interactif d'espace, de mouvement et d'expériences numériques. Votre navigateur ne peut pas afficher la promenade en 3D : voici l'atelier sur papier.</p>
+      <h1>Bâtir aujourd'hui la croissance de demain.</h1>
+      <p className="doc__lead">Une vision immersive pour explorer les nouvelles opportunités de développement d'AXEM IA. Votre navigateur ne peut pas afficher la promenade en 3D : voici l'atelier sur papier.</p>
       {Object.values(PROJECTS).map((p) => (
         <article key={p.id}>
           <h2>{p.title}</h2>
@@ -206,7 +206,7 @@ export default function Atelier() {
 
   if (!webgl) return <Fallback />;
   const proj = panel && panel !== "index" ? PROJECTS[panel] : null;
-  const hero = ["Parcourez", "mon travail"];
+  const hero = ["Bâtir aujourd'hui", "la croissance de demain."];
 
   return (
     <div className={ready ? "atelier is-ready" : "atelier"} data-scene-ready={ready ? "" : undefined}>
@@ -229,7 +229,7 @@ export default function Atelier() {
 
         <Beat id="hero" className="hero">
           <div className="hero__scrim" />
-          <h1 className="hero__title" aria-label="Parcourez mon travail">
+          <h1 className="hero__title" aria-label="Bâtir aujourd'hui la croissance de demain.">
             {hero.map((line, li) => (
               <span key={line} className={`hero__line hero__line--${li}`} aria-hidden="true">
                 {line.split("").map((ch, i) => (
@@ -242,14 +242,14 @@ export default function Atelier() {
               </span>
             ))}
           </h1>
-          <p className="hero__sub">Audit IA, automatisation des processus & calculateur de ROI - estimez vos gains en 2 minutes et parcourez l'atelier 3D.</p>
+          <p className="hero__sub">Une vision immersive pour explorer les nouvelles opportunités de développement d'AXEM IA.</p>
           <div className="hero__cta">
-            <Link to="/diagnostic" className="btn">
+            <button className="btn" onClick={() => scrollToChapter(1, true)}>
+              Découvrir la vision <Arrow />
+            </button>
+            <Link to="/diagnostic" className="btn btn--ghost">
               Lancer le diagnostic IA <Arrow />
             </Link>
-            <button className="btn btn--ghost" onClick={() => scrollToChapter(1, true)}>
-              Commencer la visite <Arrow />
-            </button>
           </div>
           <div className="hero__scroll" aria-hidden="true">
             <span className="hero__scroll-line" />
