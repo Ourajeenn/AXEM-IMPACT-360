@@ -32,8 +32,8 @@ function Rig({ onReady }: { onReady: () => void }) {
     const yaw = Math.atan2(-look.x, -look.z) + store.yaw + store.mx * -0.02;
     const pitch = Math.asin(look.y) + store.pitch + store.my * 0.012;
     cam.rotation.set(pitch, yaw, 0, "YXZ");
-    if (++frames.current === 4 && scene.environment) onReady();
-    else if (frames.current >= 4 && !scene.environment) frames.current = 3;
+    if (++frames.current === 2 && scene.environment) onReady();
+    else if (frames.current >= 2 && !scene.environment) frames.current = 1;
   });
   return null;
 }

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CasPratiqueRouteImport } from './routes/cas-pratique'
 import { Route as Consolid3RouteImport } from './routes/consolid3'
 import { Route as DiagnosticRouteImport } from './routes/diagnostic'
 import { Route as PortailRouteImport } from './routes/portail'
@@ -18,6 +19,11 @@ import { Route as SupportRouteImport } from './routes/support'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CasPratiqueRoute = CasPratiqueRouteImport.update({
+  id: '/cas-pratique',
+  path: '/cas-pratique',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Consolid3Route = Consolid3RouteImport.update({
@@ -43,6 +49,7 @@ const SupportRoute = SupportRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cas-pratique': typeof CasPratiqueRoute
   '/consolid3': typeof Consolid3Route
   '/diagnostic': typeof DiagnosticRoute
   '/portail': typeof PortailRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cas-pratique': typeof CasPratiqueRoute
   '/consolid3': typeof Consolid3Route
   '/diagnostic': typeof DiagnosticRoute
   '/portail': typeof PortailRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cas-pratique': typeof CasPratiqueRoute
   '/consolid3': typeof Consolid3Route
   '/diagnostic': typeof DiagnosticRoute
   '/portail': typeof PortailRoute
@@ -65,14 +74,34 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/consolid3' | '/diagnostic' | '/portail' | '/support'
+  fullPaths:
+    | '/'
+    | '/cas-pratique'
+    | '/consolid3'
+    | '/diagnostic'
+    | '/portail'
+    | '/support'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/consolid3' | '/diagnostic' | '/portail' | '/support'
-  id: '__root__' | '/' | '/consolid3' | '/diagnostic' | '/portail' | '/support'
+  to:
+    | '/'
+    | '/cas-pratique'
+    | '/consolid3'
+    | '/diagnostic'
+    | '/portail'
+    | '/support'
+  id:
+    | '__root__'
+    | '/'
+    | '/cas-pratique'
+    | '/consolid3'
+    | '/diagnostic'
+    | '/portail'
+    | '/support'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CasPratiqueRoute: typeof CasPratiqueRoute
   Consolid3Route: typeof Consolid3Route
   DiagnosticRoute: typeof DiagnosticRoute
   PortailRoute: typeof PortailRoute
@@ -86,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cas-pratique': {
+      id: '/cas-pratique'
+      path: '/cas-pratique'
+      fullPath: '/cas-pratique'
+      preLoaderRoute: typeof CasPratiqueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/consolid3': {
@@ -121,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CasPratiqueRoute: CasPratiqueRoute,
   Consolid3Route: Consolid3Route,
   DiagnosticRoute: DiagnosticRoute,
   PortailRoute: PortailRoute,

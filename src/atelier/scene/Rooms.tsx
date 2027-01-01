@@ -143,9 +143,9 @@ void main(){
 }`;
 
 const CONSOLID3_PILLARS: { x: number; h: number; num: string; label: string; sub: string }[] = [
-  { x: -0.96, h: 1.35, num: "01", label: "ESSENTIAL", sub: "CONTINUITE" },
-  { x: 0, h: 1.7, num: "02", label: "PERFORMANCE", sub: "OPTIMISATION" },
-  { x: 0.96, h: 2.05, num: "03", label: "STRATEGIC", sub: "GOUVERNANCE" },
+  { x: -0.96, h: 1.35, num: "01", label: "ESSENTIEL", sub: "STRUCTURER" },
+  { x: 0, h: 1.7, num: "02", label: "PERFORMANCE", sub: "AUTOMATISER" },
+  { x: 0.96, h: 2.05, num: "03", label: "PARTENAIRE", sub: "PILOTER" },
 ];
 
 export function Consolid3Room() {
@@ -275,7 +275,7 @@ export function Gallery() {
         <meshBasicMaterial color="#4a4352" transparent opacity={0.55} />
       </mesh>
       <Text font={inter.url} position={[-3.2, 5, -58.33]} fontSize={0.42} lineHeight={1.15} anchorX="left" color="#f1ede5">
-        {"Le design au-delà\nde l'attendu."}
+        {"De l'idée\nà l'intégration."}
       </Text>
       <Text font={cinzel.url} position={[-3.2, 2.6, -58.33]} fontSize={0.2} letterSpacing={0.6} anchorX="left" color="#f1ede5">
         {BRAND}
@@ -337,18 +337,18 @@ export function Studio() {
       {/* info panel on the left wall */}
       <B p={[-4.975, 2.6, -1.5]} s={[0.05, 2.76, 2.76]} m={glow(LINE, 2)} cast={false} />
       <B p={[-4.965, 2.6, -1.5]} s={[0.07, 2.66, 2.66]} m={M("black")} cast={false} />
-      <group position={[-4.92, 2.6, -0.42]} rotation-y={Math.PI / 2}>
-        <Text font={cinzel.url} position={[0, 0.95, 0]} fontSize={0.2} letterSpacing={0.25} anchorX="left" color="#f1ede5">
+      <group position={[-4.92, 2.6, -0.34]} rotation-y={Math.PI / 2}>
+        <Text font={cinzel.url} position={[0, 0.96, 0]} fontSize={0.14} letterSpacing={0.12} anchorX="left" color="#f1ede5">
           {BRAND_FULL}
         </Text>
-        <Text font={inter.url} position={[0, 0.55, 0]} fontSize={0.105} letterSpacing={0.18} anchorX="left" color="#b99b75">
-          STUDIO DE DESIGN IMMERSIF
+        <Text font={inter.url} position={[0, 0.66, 0]} fontSize={0.076} letterSpacing={0.1} anchorX="left" color="#b99b75" maxWidth={2.25}>
+          {"CONSEIL & TRANSFORMATION PAR L'IA"}
         </Text>
-        <Text font={inter.url} position={[0, 0.25, 0]} fontSize={0.115} lineHeight={1.75} anchorX="left" anchorY="top" color="#d9d4ca" maxWidth={2.1}>
-          {"Sites immersifs & expériences 3D\nMotion design\nDirection créative\nIdentité de marque\nWorkflow IA"}
+        <Text font={inter.url} position={[0, 0.42, 0]} fontSize={0.092} lineHeight={1.72} anchorX="left" anchorY="top" color="#d9d4ca" maxWidth={2.25}>
+          {"Formation IA en entreprise\nAudit et diagnostic des usages\nAutomatisation des processus\nAgents IA et assistants métier\nDéveloppement d'outils sur mesure\nAccompagnement et adoption"}
         </Text>
-        <Text font={inter.url} position={[0, -1.02, 0]} fontSize={0.085} letterSpacing={0.12} anchorX="left" color="#8a867c">
-          {"SUR COMMANDE · 2026"}
+        <Text font={inter.url} position={[0, -0.98, 0]} fontSize={0.076} letterSpacing={0.1} anchorX="left" color="#b99b75" maxWidth={2.25}>
+          {"DE L'ANALYSE À LA MISE EN ŒUVRE"}
         </Text>
       </group>
       <group position={[1.5, 0, -5]}>

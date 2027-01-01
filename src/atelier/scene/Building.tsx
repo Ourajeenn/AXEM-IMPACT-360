@@ -105,7 +105,7 @@ function Drawing({ x, z, seed }: { x: number; z: number; seed: number }) {
     g.stroke();
     g.fillStyle = "#b99b75";
     g.font = "300 15px Inter, sans-serif";
-    g.fillText("AXEM IMPACT -360", 48, h - 46);
+    g.fillText("AXEM IMPACT-360", 48, h - 46);
   });
   const side = x < 0 ? 1 : -1;
   return (
@@ -117,6 +117,93 @@ function Drawing({ x, z, seed }: { x: number; z: number; seed: number }) {
       </mesh>
       <B p={[0, 1.2, 0.16]} s={[1.0, 0.05, 0.1]} m={M("black")} cast={false} />
       <B p={[0, 1.17, 0.16]} s={[0.96, 0.015, 0.05]} m={glow(WARM, 3)} cast={false} />
+    </group>
+  );
+}
+
+function AtriumKakemono() {
+  const t = useCanvasTex(640, 940, (g, w, h) => {
+    g.fillStyle = "#080a0c";
+    g.fillRect(0, 0, w, h);
+
+    // Bordure fine dorée
+    g.strokeStyle = "rgba(185, 155, 117, 0.42)";
+    g.lineWidth = 2;
+    g.strokeRect(20, 20, w - 40, h - 40);
+
+    // En-tête AXEM / IMPACT-360
+    g.textAlign = "center";
+    g.fillStyle = "#f1ede5";
+    g.font = "600 48px Cinzel, serif";
+    g.fillText("AXEM", w / 2, 108);
+
+    g.fillStyle = "#b99b75";
+    g.font = "500 22px Inter, sans-serif";
+    g.fillText("IMPACT-360", w / 2, 148);
+
+    const rule = (ry: number) => {
+      g.strokeStyle = "rgba(185, 155, 117, 0.55)";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(46, ry);
+      g.lineTo(w - 46, ry);
+      g.stroke();
+    };
+
+    rule(188);
+
+    // Bloc central
+    g.fillStyle = "#f1ede5";
+    g.font = "600 30px Inter, sans-serif";
+    g.fillText("DE L'IDÉE À L'IMPACT.", w / 2, 258);
+
+    g.fillStyle = "#d9d4ca";
+    g.font = "300 22px Inter, sans-serif";
+    g.fillText("Nous accompagnons les entreprises dans leur", w / 2, 318);
+    g.fillText("transformation par l'intelligence artificielle.", w / 2, 352);
+
+    rule(408);
+
+    // 4 items alignés à gauche avec repères dorés
+    const items = [
+      { sym: "01", label: "Diagnostic IA" },
+      { sym: "02", label: "Formation des équipes" },
+      { sym: "03", label: "Automatisation & agents IA" },
+      { sym: "04", label: "Accompagnement & maintenance" },
+    ];
+    g.textAlign = "left";
+    items.forEach((it, idx) => {
+      const iy = 486 + idx * 78;
+      g.strokeStyle = "#b99b75";
+      g.lineWidth = 1.6;
+      g.strokeRect(62, iy - 22, 30, 26);
+      g.fillStyle = "#b99b75";
+      g.font = "500 13px Inter, sans-serif";
+      g.fillText(it.sym, 69, iy - 5);
+
+      g.fillStyle = "#f1ede5";
+      g.font = "500 25px Inter, sans-serif";
+      g.fillText(it.label, 114, iy - 2);
+    });
+
+    rule(796);
+
+    // Pied de kakémono
+    g.textAlign = "center";
+    g.fillStyle = "#f1ede5";
+    g.font = "500 21px Inter, sans-serif";
+    g.fillText("Chaque transformation commence", w / 2, 846);
+    g.fillText("par une première pierre.", w / 2, 878);
+  });
+
+  return (
+    <group>
+      <B p={[-2.9, 1.7, -5.3]} s={[2.3, 3.4, 0.12]} m={M("panel")} />
+      <B p={[-2.9, 0.03, -5.2]} s={[2.3, 0.03, 0.04]} m={glow(WARM, 2.5)} cast={false} />
+      <mesh position={[-2.9, 1.72, -5.232]}>
+        <planeGeometry args={[2.16, 3.18]} />
+        <meshStandardMaterial map={t} emissiveMap={t} emissive="#ffffff" emissiveIntensity={0.62} roughness={0.6} />
+      </mesh>
     </group>
   );
 }
@@ -402,9 +489,12 @@ export function Building() {
       <B p={[14.4, 0.03, 0.06]} s={[25, 0.03, 0.04]} m={glow(WARM, 3)} cast={false} />
       <pointLight position={[-4.5, 4.6, 2]} intensity={34} distance={16} color="#ffb877" />
       <pointLight position={[5.5, 4.6, 2]} intensity={34} distance={16} color="#ffb877" />
-      <Text font={cinzel.url} position={[-5.3, 3.5, 0.08]} fontSize={0.4} letterSpacing={0.28} anchorX="center" anchorY="middle">
+      <Text font={cinzel.url} position={[-5.3, 3.55, 0.08]} fontSize={0.36} letterSpacing={0.22} anchorX="center" anchorY="middle">
         {BRAND_FULL}
         <meshBasicMaterial color={[2.6, 2.0, 1.35]} toneMapped={false} />
+      </Text>
+      <Text font={inter.url} position={[-5.3, 2.78, 0.08]} fontSize={0.14} letterSpacing={0.03} anchorX="center" anchorY="middle" maxWidth={5.6} textAlign="center" color="#d9b88c">
+        {"Une vision immersive pour explorer les nouvelles opportunités."}
       </Text>
 
       {/* atrium */}
@@ -435,11 +525,7 @@ export function Building() {
       <mesh position={[4.5, 0.08, -8]} rotation-x={Math.PI / 2} scale={[1, 1, 0.6]} material={M("panel")}>
         <torusGeometry args={[1.95, 0.13, 8, 64]} />
       </mesh>
-      <B p={[-2.9, 1.7, -5.3]} s={[2.3, 3.4, 0.12]} m={M("panel")} />
-      <B p={[-2.9, 0.03, -5.2]} s={[2.3, 0.03, 0.04]} m={glow(WARM, 2.5)} cast={false} />
-      <Text font={inter.url} position={[-3.75, 2.5, -5.23]} fontSize={0.2} lineHeight={1.3} letterSpacing={0.04} anchorX="left" anchorY="top" color="#77736b" maxWidth={1.9}>
-        {"CHAQUE PROJET EST UNE PIÈCE.\nCHAQUE PIÈCE EST UNE ENTRÉE."}
-      </Text>
+      <AtriumKakemono />
 
       {/* stair */}
       <B p={[-3.15, 7, -25.2]} s={[0.3, 14, 18.4]} m={M("board", 6, 5)} />

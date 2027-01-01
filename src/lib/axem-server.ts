@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AXEM_EMAIL } from "./diagnostic";
+import { AXEM_EMAIL, analyzeDiagnostic, type Answers } from "./diagnostic";
 
 const DiagnosticSubmissionSchema = z.object({
   nom: z.string().min(1).max(120),
@@ -12,10 +12,11 @@ const DiagnosticSubmissionSchema = z.object({
   canal: z.string().max(40).optional().default(""),
   besoin: z.string().max(2000).optional().default(""),
   packName: z.string().min(1).max(80),
-  roiPourcent: z.number().finite(),
+  roiPourcent: z.number().finite().nullable().optional().default(null),
   economieRealiste: z.number().finite(),
   heuresAnnuelles: z.number().finite(),
-  summaryText: z.string().min(1).max(12000),
+  summaryText: z.string().min(1).max(20000),
+  answers: z.record(z.string(), z.unknown()).optional(),
   pdfBase64: z.string().max(2_000_000).optional(),
   pdfFilename: z.string().max(180).optional(),
 });
@@ -115,6 +116,8 @@ export async function handleAxemApiRequest(request: Request, env: unknown): Prom
     }
 
     const data = parsed.data;
+    // Recalcul côté serveur lorsque la structure Answers complète est fournie
+    const serverReport = data.answers ? analyzeDiagnostic(data.answers as unknown as Answers) : null;
     const referenceId = makeId("AXEM");
     const resendKey = readEnv(env, "RESEND_API_KEY");
     const fromEmail = readEnv(env, "AXEM_FROM_EMAIL") ?? "AXEM Diagnostic <onboarding@resend.dev>";
@@ -122,10 +125,19 @@ export async function handleAxemApiRequest(request: Request, env: unknown): Prom
 
     const emailSent = resendKey ? await sendViaResend(resendKey, fromEmail, data, referenceId) : false;
     const webhookForwarded = webhookUrl
-      ? await forwardWebhook(webhookUrl, { type: "diagnostic", referenceId, createdAt: new Date().toISOString(), ...data })
+      ? await forwardWebhook(webhookUrl, {
+          type: "diagnostic",
+          referenceId,
+          createdAt: new Date().toISOString(),
+          ...data,
+          serverComputedHours: serverReport?.impact.heuresAnnuelles,
+          serverComputedPack: serverReport?.pack.name,
+        })
       : false;
 
-    console.info(`[AXEM Diagnostic] ${referenceId} | ${data.entreprise} (${data.email}) | ${data.packName} | ROI ${data.roiPourcent}% | emailSent=${emailSent} | webhook=${webhookForwarded}`);
+    console.info(
+      `[AXEM Diagnostic] ${referenceId} | ${data.entreprise} (${data.email}) | ${serverReport?.pack.name ?? data.packName} | ROI ${data.roiPourcent ?? "NC"} | emailSent=${emailSent} | webhook=${webhookForwarded}`,
+    );
 
     return jsonResponse({
       ok: true,
@@ -133,6 +145,7 @@ export async function handleAxemApiRequest(request: Request, env: unknown): Prom
       destinationEmail: AXEM_EMAIL,
       emailSent,
       webhookForwarded,
+      serverReport,
       transmittedVia: emailSent ? "email_api" : webhookForwarded ? "crm_webhook" : "server_recorded",
     });
   }

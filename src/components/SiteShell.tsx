@@ -3,93 +3,115 @@ import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/cinzel/400.css";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronDown, FolderCog, Grid2x2, Lock, Mail, MonitorCheck, Sparkles, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bot,
+  Calendar,
+  ChevronDown,
+  ClipboardCheck,
+  Compass,
+  FolderCog,
+  GraduationCap,
+  Layers,
+  LifeBuoy,
+  Mail,
+  MonitorCheck,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BRAND, BRAND_FULL } from "@/atelier/data";
 import { AXEM_EMAIL } from "@/lib/diagnostic";
 
+export const CAL_BOOKING_URL = "https://cal.com/clement-predo-pwh2dk/echange-30min";
+
 export const SITE_LINKS = [
   { to: "/diagnostic", label: "Diagnostic" },
-  { to: "/consolid3", label: "Consolid3" },
+  { to: "/consolid3", label: "Accompagnement" },
+  { to: "/cas-pratique", label: "Cas pratique" },
   { to: "/portail", label: "Portail client" },
 ] as const;
 
-type DropdownId = "offres" | "services" | "apropos" | "contact" | null;
+type DropdownId = "offres" | "services" | "accompagnement" | "contact" | null;
 
 const OFFRE_CARDS = [
   {
-    icon: FolderCog,
-    title: "Infogérance",
-    desc: "Cybersécurité, productivité, conformité",
+    icon: GraduationCap,
+    title: "1. Formation IA en entreprise",
+    desc: "Sensibilisation dirigeants, adoption et ateliers pratiques par métier.",
     to: "/consolid3" as const,
   },
   {
-    icon: Grid2x2,
-    title: "Migration vers Microsoft 365",
-    desc: "Passez à Microsoft 365 en toute sérénité",
+    icon: ClipboardCheck,
+    title: "2. Audit et diagnostic IA",
+    desc: "Analyse des tâches réelles, faisabilité et calcul de capacité libérable.",
+    to: "/diagnostic" as const,
+  },
+  {
+    icon: Bot,
+    title: "3. Automatisation et agents IA",
+    desc: "Workflows fiabilisés, tri, extraction documentaire et assistants métier.",
     to: "/consolid3" as const,
   },
   {
-    icon: Lock,
-    title: "Cybersécurité",
-    desc: "Évaluez et atténuez les risques liés à votre sécurité",
-    to: "/consolid3" as const,
-  },
-  {
-    icon: Users,
-    title: "Délégation de personnel cogérés",
-    desc: "Assistance et maintenance",
-    to: "/consolid3" as const,
+    icon: Wrench,
+    title: "4. Outils IA sur mesure",
+    desc: "Interconnexion API, interfaces internes et connecteurs adaptés à vos logiciels.",
+    to: "/diagnostic" as const,
   },
 ];
 
 const SERVICE_CARDS = [
   {
     icon: Sparkles,
-    title: "Diagnostic IA & ROI",
-    desc: "Audit initial et synthèse PDF en 4 étapes",
+    title: "1. Diagnostic IA & plan d'action",
+    desc: "Questionnaire métier, évaluation de faisabilité et synthèse PDF 1 page.",
     to: "/diagnostic" as const,
   },
   {
-    icon: MonitorCheck,
-    title: "Consolid3",
-    desc: "Essential, Performance & Strategic",
+    icon: Layers,
+    title: "2. Formules d'accompagnement",
+    desc: "Essentiel, Performance et Partenaire adaptés à votre maturité.",
     to: "/consolid3" as const,
   },
   {
-    icon: Users,
-    title: "Portail client",
-    desc: "Tickets, parc, licences et KPIs avant/après",
+    icon: MonitorCheck,
+    title: "3. Espace client & suivi",
+    desc: "Indicateurs avant/après, suivi d'adoption et gouvernance des solutions.",
     to: "/portail" as const,
   },
   {
-    icon: FolderCog,
-    title: "Ouvrir une demande",
-    desc: "Déclarer un incident ou besoin d'assistance",
+    icon: LifeBuoy,
+    title: "4. Support & assistance technique",
+    desc: "Déclarer un incident, une évolution ou demander un accompagnement.",
     to: "/support" as const,
   },
 ];
 
-const APROPOS_CARDS = [
+const ACCOMPAGNEMENT_CARDS = [
   {
-    title: "A - Analyser",
-    desc: "Comprendre les besoins, les processus et les opportunités.",
-    to: "/diagnostic" as const,
-  },
-  {
-    title: "X - eXplorer",
-    desc: "Explorer les possibilités offertes par l'intelligence artificielle.",
+    icon: Compass,
+    title: "Essentiel - Prendre en main l'IA",
+    desc: "Assistance après formation, guides, suivi initial et bonnes pratiques.",
     to: "/consolid3" as const,
   },
   {
-    title: "E - Expérimenter",
-    desc: "Concevoir, tester et déployer des solutions concrètes.",
+    icon: FolderCog,
+    title: "Performance - Faire évoluer les usages",
+    desc: "Support prioritaire, optimisation des automatisations, bilan périodique.",
     to: "/consolid3" as const,
   },
   {
-    title: "M - Mesurer",
-    desc: "Évaluer les résultats et faire évoluer les solutions.",
-    to: "/portail" as const,
+    icon: Layers,
+    title: "Partenaire - Levier durable",
+    desc: "Référent dédié, points de suivi réguliers et feuille de route IA évolutive.",
+    to: "/consolid3" as const,
+  },
+  {
+    icon: Sparkles,
+    title: "Cas pratique - Lundi, 8 h 57",
+    desc: "Vivez la différence entre saisie manuelle et relecture assistée par IA.",
+    to: "/cas-pratique" as const,
   },
 ];
 
@@ -128,12 +150,12 @@ export function SiteHeader({
         {onBrandClick ? (
           <button type="button" className="mega-brand" onClick={onBrandClick} aria-label={`${BRAND_FULL} - retour à l'arrivée`}>
             <strong>{BRAND}</strong>
-            <span>IMPACT -360</span>
+            <span>IMPACT-360</span>
           </button>
         ) : (
           <Link to="/" className="mega-brand">
             <strong>{BRAND}</strong>
-            <span>IMPACT -360</span>
+            <span>IMPACT-360</span>
           </Link>
         )}
 
@@ -144,10 +166,18 @@ export function SiteHeader({
           <button type="button" className={`mega-link ${open === "services" ? "is-open" : ""}`} aria-expanded={open === "services"} onClick={() => toggle("services")}>
             Nos services <ChevronDown size={14} aria-hidden="true" />
           </button>
-          <button type="button" className={`mega-link ${open === "apropos" ? "is-open" : ""}`} aria-expanded={open === "apropos"} onClick={() => toggle("apropos")}>
-            À propos <ChevronDown size={14} aria-hidden="true" />
+          <button
+            type="button"
+            className={`mega-link ${open === "accompagnement" ? "is-open" : ""}`}
+            aria-expanded={open === "accompagnement"}
+            onClick={() => toggle("accompagnement")}
+          >
+            Notre accompagnement <ChevronDown size={14} aria-hidden="true" />
           </button>
           <span className="mega-sep" aria-hidden="true" />
+          <Link to="/cas-pratique" className="mega-link" activeProps={{ className: "mega-link is-active" }} onClick={() => setOpen(null)}>
+            Cas pratique
+          </Link>
           <Link to="/portail" className="mega-link" activeProps={{ className: "mega-link is-active" }} onClick={() => setOpen(null)}>
             Portail client <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
@@ -155,7 +185,7 @@ export function SiteHeader({
 
         <div className="mega-actions">
           <Link to="/diagnostic" className="mega-cta" onClick={() => setOpen(null)}>
-            Devis en ligne
+            Diagnostic IA
           </Link>
           <button
             type="button"
@@ -176,11 +206,12 @@ export function SiteHeader({
       </header>
 
       {open === "offres" && (
-        <div className="mega-panel" role="region" aria-label="Nos offres">
+        <div className="mega-panel" role="region" aria-label="Nos offres commerciales">
+          <p className="mega-panel__kicker">NOS OFFRES - Commercial</p>
           <div className="mega-grid">
             {OFFRE_CARDS.map((card) => (
               <Link key={card.title} to={card.to} className="mega-card" onClick={() => setOpen(null)}>
-                <card.icon size={28} strokeWidth={1.6} aria-hidden="true" />
+                <card.icon size={26} strokeWidth={1.6} aria-hidden="true" />
                 <strong>{card.title}</strong>
                 <span>{card.desc}</span>
               </Link>
@@ -190,11 +221,12 @@ export function SiteHeader({
       )}
 
       {open === "services" && (
-        <div className="mega-panel" role="region" aria-label="Nos services">
+        <div className="mega-panel" role="region" aria-label="Nos services opérationnels">
+          <p className="mega-panel__kicker">NOS SERVICES - Opérationnel</p>
           <div className="mega-grid">
             {SERVICE_CARDS.map((card) => (
               <Link key={card.title} to={card.to} className="mega-card" onClick={() => setOpen(null)}>
-                <card.icon size={28} strokeWidth={1.6} aria-hidden="true" />
+                <card.icon size={26} strokeWidth={1.6} aria-hidden="true" />
                 <strong>{card.title}</strong>
                 <span>{card.desc}</span>
               </Link>
@@ -203,11 +235,13 @@ export function SiteHeader({
         </div>
       )}
 
-      {open === "apropos" && (
-        <div className="mega-panel" role="region" aria-label="Méthode AXEM">
+      {open === "accompagnement" && (
+        <div className="mega-panel" role="region" aria-label="Notre accompagnement">
+          <p className="mega-panel__kicker">NOTRE ACCOMPAGNEMENT - Relation durable</p>
           <div className="mega-grid">
-            {APROPOS_CARDS.map((card) => (
+            {ACCOMPAGNEMENT_CARDS.map((card) => (
               <Link key={card.title} to={card.to} className="mega-card" onClick={() => setOpen(null)}>
+                <card.icon size={26} strokeWidth={1.6} aria-hidden="true" />
                 <strong>{card.title}</strong>
                 <span>{card.desc}</span>
               </Link>
@@ -218,12 +252,17 @@ export function SiteHeader({
 
       {open === "contact" && (
         <div className="mega-panel mega-panel--compact" role="region" aria-label="Contact AXEM">
-          <div className="mega-grid mega-grid--2">
+          <div className="mega-grid mega-grid--3">
             <Link to="/diagnostic" className="mega-card" onClick={() => setOpen(null)}>
               <Sparkles size={24} strokeWidth={1.6} aria-hidden="true" />
-              <strong>Diagnostic & prise de rendez-vous</strong>
-              <span>Estimez votre ROI et choisissez un créneau</span>
+              <strong>Lancer mon diagnostic IA</strong>
+              <span>Évaluez vos processus et obtenez votre synthèse PDF</span>
             </Link>
+            <a href={CAL_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="mega-card" onClick={() => setOpen(null)}>
+              <Calendar size={24} strokeWidth={1.6} aria-hidden="true" />
+              <strong>Prendre rendez-vous (30 min)</strong>
+              <span>Réserver directement un créneau avec AXEM</span>
+            </a>
             <a href={`mailto:${AXEM_EMAIL}`} className="mega-card" onClick={() => setOpen(null)}>
               <Mail size={24} strokeWidth={1.6} aria-hidden="true" />
               <strong>{AXEM_EMAIL}</strong>

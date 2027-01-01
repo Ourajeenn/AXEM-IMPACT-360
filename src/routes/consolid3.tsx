@@ -1,51 +1,47 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteShell } from "@/components/SiteShell";
+import { CAL_BOOKING_URL, SiteShell } from "@/components/SiteShell";
 import { PACKS } from "@/lib/diagnostic";
 
 export const Route = createFileRoute("/consolid3")({
   head: () => ({
     meta: [
-      { title: "Consolid3 - les 3 packs AXEM IMPACT-360" },
-      { name: "description", content: "AXEM Essential, Performance et Strategic : continuité, optimisation IA et partenariat stratégique." },
+      { title: "Consolid3 - les 3 formules AXEM IMPACT-360" },
+      { name: "description", content: "Formules Essentiel, Performance et Partenaire : structurer, automatiser et piloter durablement l'IA en entreprise." },
     ],
   }),
   component: Consolid3,
 });
 
-const PACK_DETAILS: Record<string, { budget: string; ideal: string }> = {
-  essential: { budget: "À partir de 300 € / mois + mise en place", ideal: "Sécuriser l'existant et automatiser les premiers flux critiques." },
-  performance: { budget: "À partir de 530 € / mois + mise en place", ideal: "Mesurer l'adoption, libérer des heures et suivre le ROI." },
-  strategic: { budget: "À partir de 1 040 € / mois + cadrage", ideal: "Piloter une feuille de route IA complète avec gouvernance." },
-};
-
 function Consolid3() {
   return (
-    <SiteShell eyebrow="Consolid3" title="Trois packs pour consolider et automatiser votre projet" lead="Chaque pack reprend le précédent et va plus loin : de la continuité opérationnelle au partenariat stratégique IA.">
+    <SiteShell
+      eyebrow="Consolid3 - Notre accompagnement"
+      title="Trois formules pour faire de l'IA un levier durable."
+      lead="De la prise en main initiale au pilotage évolutif de votre feuille de route, chaque formule reprend la précédente selon votre niveau de maturité et votre périmètre contractuel."
+    >
       <div className="packs">
-        {PACKS.map((p, i) => {
-          const extra = PACK_DETAILS[p.id];
-          return (
-            <article key={p.id} className="card pack">
-              <span className="pack__n">0{i + 1}</span>
-              <h2>{p.name}</h2>
-              <p className="pack__goal">{p.goal}</p>
-              <p>{p.includes}</p>
-              {extra && (
-                <>
-                  <p className="pack__ideal">{extra.ideal}</p>
-                  <p className="pack__budget">{extra.budget}</p>
-                </>
-              )}
-            </article>
-          );
-        })}
+        {PACKS.map((p) => (
+          <article key={p.id} className="card pack">
+            <span className="pack__n">FORMULE {p.num}</span>
+            <h2>{p.shortName}</h2>
+            <p className="pack__goal">{p.goal}</p>
+            <ul className="pack__bullets">
+              {p.bullets.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
       </div>
       <div className="result__actions">
         <Link to="/diagnostic" className="btn">
-          Calculer mon ROI & trouver mon pack →
+          Réaliser mon diagnostic IA -&gt;
         </Link>
-        <Link to="/portail" className="btn btn--ghost">
-          Accéder au portail client
+        <a href={CAL_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="btn btn--ghost">
+          Échanger 30 min avec AXEM
+        </a>
+        <Link to="/cas-pratique" className="btn btn--ghost">
+          Tester le cas pratique
         </Link>
       </div>
     </SiteShell>
