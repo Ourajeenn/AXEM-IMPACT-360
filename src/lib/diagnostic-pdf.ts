@@ -30,8 +30,9 @@ export function fmtPdfInt(n: number): string {
 }
 
 /** Normalise le texte pour l'encodage WinAnsi de Helvetica dans jsPDF (aucun '/' ni caractère manquant). */
-export function sanitizePdfText(input: string): string {
-  return input
+export function sanitizePdfText(input: unknown): string {
+  const str = typeof input === "string" ? input : String(input ?? "");
+  return str
     .replace(/[\u202F\u00A0\u2009]/g, " ")
     .replace(/[—–]/g, "-")
     .replace(/→/g, "->")
@@ -46,10 +47,27 @@ export function sanitizePdfText(input: string): string {
     .trim();
 }
 
+let cachedJsPdfCtor: (typeof import("jspdf"))["jsPDF"] | null = null;
+
+/** Précharge jsPDF afin que le clic utilisateur reste dans la même fenêtre d'activation navigateur. */
+export async function loadJsPdf(): Promise<(typeof import("jspdf"))["jsPDF"]> {
+  if (cachedJsPdfCtor) return cachedJsPdfCtor;
+  const mod = (await import("jspdf")) as unknown as {
+    jsPDF?: (typeof import("jspdf"))["jsPDF"];
+    default?: ((typeof import("jspdf"))["jsPDF"]) & { jsPDF?: (typeof import("jspdf"))["jsPDF"] };
+  };
+  const ctor = mod.jsPDF ?? mod.default?.jsPDF ?? mod.default;
+  if (typeof ctor !== "function") {
+    throw new Error("Constructeur jsPDF introuvable.");
+  }
+  cachedJsPdfCtor = ctor;
+  return ctor;
+}
+
 /** Construit une synthèse PDF harmonisée tenant strictement sur UNE page A4 sans coupure de texte. */
 export async function generateDiagnosticPdf(answers: Answers, report: DiagnosticReport, client: PdfClientInfo) {
-  const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: "mm", format: "a4" });
   const marginX = 14;
   const maxW = 182;
   const maxY = 283;
@@ -114,18 +132,24 @@ export async function generateDiagnosticPdf(answers: Answers, report: Diagnostic
   // 1. Profil de l'entreprise
   sectionTitle("1. Profil de l'entreprise");
   const nomEntreprise = client.entreprise || answers.entrepriseNom || "-";
-  const objText = answers.objectifs.map((o) => OBJECTIVES[o]).join(", ") || OBJECTIVES[answers.priorite];
+  const objText =
+    answers.objectifs
+      .map((o) => OBJECTIVES[o])
+      .filter(Boolean)
+      .join(", ") ||
+    OBJECTIVES[answers.priorite] ||
+    "-";
   writeLines([
-    `Client : ${client.nom || "-"} (${ROLES[answers.fonction]}) - ${nomEntreprise} | ${client.email || "-"} | ${client.tel || "-"}`,
-    `Secteur : ${SECTORS[answers.secteur]} | Taille : ${COMPANY_SIZES[answers.tailleEntreprise]} | Service clé : ${SERVICES[answers.servicePrincipal]}`,
+    `Client : ${client.nom || "-"} (${ROLES[answers.fonction] ?? "-"}) - ${nomEntreprise} | ${client.email || "-"} | ${client.tel || "-"}`,
+    `Secteur : ${SECTORS[answers.secteur] ?? "-"} | Taille : ${COMPANY_SIZES[answers.tailleEntreprise] ?? "-"} | Service clé : ${SERVICES[answers.servicePrincipal] ?? "-"}`,
     `Objectifs recherchés : ${objText}`,
   ]);
   y += 1.2;
 
   // 2. Situation actuelle
   sectionTitle("2. Situation actuelle & processus analysés");
-  const toolsSummary = [...answers.outils.map((t) => TOOLS[t]), ...(answers.outilsTexte.trim() ? [answers.outilsTexte.trim()] : [])].join(", ");
-  const diffsSummary = answers.difficultes.map((d) => OPERATIONAL_DIFFICULTIES[d]).join(", ");
+  const toolsSummary = [...answers.outils.map((t) => TOOLS[t]).filter(Boolean), ...(answers.outilsTexte.trim() ? [answers.outilsTexte.trim()] : [])].join(", ");
+  const diffsSummary = answers.difficultes.map((d) => OPERATIONAL_DIFFICULTIES[d]).filter(Boolean).join(", ");
   writeLines([
     `Périmètre : ${report.impact.collaborateursConcernes} collaborateur(s) concernés | Temps annuel actuel (H0) : ${fmtPdfInt(report.impact.heuresAnnuelles)} h/an (${report.impact.tempsMoyenParCollaborateur} h/pers)`,
     `Outils : ${toolsSummary || "-"} | Difficultés : ${diffsSummary || "-"}${client.besoin ? ` | Note : ${client.besoin}` : ""}`,
@@ -214,9 +238,10 @@ export async function generateDiagnosticPdf(answers: Answers, report: Diagnostic
   );
 
   const slug = (nomEntreprise !== "-" ? nomEntreprise : "client").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  const filename = `diagnostic-axem-${slug}.pdf`;
+  const filename = `diagnostic-axem-${slug || "client"}.pdf`;
   const dataUri = doc.output("datauristring");
   const base64 = dataUri.split(",")[1] ?? "";
+  const blob = doc.output("blob");
 
-  return { doc, filename, base64 };
+  return { doc, blob, filename, base64 };
 }

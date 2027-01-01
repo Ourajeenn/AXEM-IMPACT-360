@@ -125,7 +125,7 @@ describe("PDF 1 page & encodage WinAnsi", () => {
       difficultes: ["double_saisie", "retards_traitement", "infos_dispersees", "erreurs_saisie"],
     };
     const report = analyzeDiagnostic(a);
-    const { doc, base64 } = await generateDiagnosticPdf(a, report, {
+    const { doc, blob, base64 } = await generateDiagnosticPdf(a, report, {
       referenceId: "AXEM-TEST-01",
       nom: "Claire Martin",
       entreprise: "Menuiserie Lambert",
@@ -138,6 +138,7 @@ describe("PDF 1 page & encodage WinAnsi", () => {
       besoin: "Automatiser la consolidation des reportings et le tri des e-mails.",
     });
     expect(doc.getNumberOfPages()).toBe(1);
+    expect(blob.size).toBeGreaterThan(500);
     expect(base64.length).toBeGreaterThan(100);
   });
 

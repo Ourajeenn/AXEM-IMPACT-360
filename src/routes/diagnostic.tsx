@@ -28,7 +28,7 @@ import {
   type TaskId,
   type ToolId,
 } from "@/lib/diagnostic";
-import { fmtPdfInt, generateDiagnosticPdf } from "@/lib/diagnostic-pdf";
+import { fmtPdfInt, generateDiagnosticPdf, loadJsPdf } from "@/lib/diagnostic-pdf";
 
 export const Route = createFileRoute("/diagnostic")({
   head: () => ({
@@ -72,6 +72,19 @@ function DiagnosticPage() {
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [referenceId, setReferenceId] = useState<string | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfFilename, setPdfFilename] = useState<string>("diagnostic-axem.pdf");
+
+  // Précharger jsPDF pour éviter que le navigateur bloque le téléchargement après un await
+  useEffect(() => {
+    loadJsPdf().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    };
+  }, [pdfUrl]);
 
   // Charger brouillon localStorage
   useEffect(() => {
@@ -155,12 +168,28 @@ function DiagnosticPage() {
   const handleDownloadPdf = async () => {
     setBusy(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
-      const { doc, filename } = await generateDiagnosticPdf(answers, report, clientInfo);
-      doc.save(filename);
-      setStatusMsg(`Synthèse PDF (1 page) téléchargée : ${filename}`);
-    } catch {
-      setErrorMsg("Impossible de générer le PDF pour le moment.");
+      const { blob, filename } = await generateDiagnosticPdf(answers, report, clientInfo);
+      const url = URL.createObjectURL(blob);
+      setPdfUrl(url);
+      setPdfFilename(filename);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.rel = "noopener";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      window.setTimeout(() => {
+        link.remove();
+      }, 1500);
+
+      setStatusMsg(`Synthèse PDF (1 page) prête : ${filename}`);
+    } catch (err) {
+      console.error("Erreur génération PDF:", err);
+      setErrorMsg(`Impossible de générer le PDF : ${err instanceof Error ? err.message : "erreur inconnue"}`);
     } finally {
       setBusy(false);
     }
@@ -936,8 +965,18 @@ function DiagnosticPage() {
             </div>
             <div className="result__actions">
               <button type="button" className="btn" onClick={handleDownloadPdf} disabled={busy}>
-                Télécharger la synthèse PDF (1 page)
+                {busy ? "Préparation du PDF..." : "Télécharger la synthèse PDF (1 page)"}
               </button>
+              {pdfUrl && (
+                <>
+                  <a href={pdfUrl} download={pdfFilename} className="btn btn--ghost">
+                    Enregistrer {pdfFilename}
+                  </a>
+                  <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="btn btn--ghost">
+                    Ouvrir le PDF
+                  </a>
+                </>
+              )}
               <a href={CAL_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="btn btn--ghost">
                 Prendre un RDV 30 min sur Cal.com
               </a>
@@ -948,6 +987,8 @@ function DiagnosticPage() {
                 &lt;- Ajuster les hypothèses
               </button>
             </div>
+            {errorMsg && <p className="case-msg" style={{ marginTop: 12 }}>{errorMsg}</p>}
+            {statusMsg && <p className="gold" style={{ marginTop: 12 }}>{statusMsg}</p>}
           </section>
 
           <form className="card fields" onSubmit={handleSubmit}>
