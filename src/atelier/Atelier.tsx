@@ -203,29 +203,31 @@ function ProjectBeat({ id, right, onOpen }: { id: ProjectId; right?: boolean; on
   if (id === "aura") {
     return (
       <Beat id="aura" className="beat--project">
-        <p className="eyebrow" style={{ marginTop: 0 }}>La méthode · Faites défiler pour voir chaque pilier</p>
-        <h2 className="project__title project__title--md">{p.title}</h2>
-        <p className="project__tag">{p.tagline}</p>
-        <p className="project__desc"><strong>De l'idée au résultat. Chaque étape compte.</strong></p>
-        <ul className="axem-markers" aria-label="Les quatre piliers AXEM">
-          <li><span className="gold-letter">A</span>NALYSER</li>
-          <li>E<span className="gold-letter">X</span>PLORER</li>
-          <li><span className="gold-letter">E</span>XPÉRIMENTER</li>
-          <li><span className="gold-letter">M</span>ESURER</li>
-        </ul>
-        <p className="method-conclusion">
-          <strong>La technologie est un moyen. L'impact est l'objectif.</strong>
-        </p>
-        <div className="project__cta">
-          <button type="button" className="btn" onClick={() => onOpen("aura")}>
-            Découvrir notre méthode <Arrow />
-          </button>
-          <Link to="/cas-pratique" className="btn btn--ghost">
-            Voir une étude de cas
-          </Link>
-          <Link to="/diagnostic" className="btn btn--ghost">
-            Lancer mon diagnostic IA
-          </Link>
+        <div className="beat__panel">
+          <p className="eyebrow" style={{ marginTop: 0 }}>La méthode · Faites défiler étape par étape</p>
+          <h2 className="project__title project__title--md">{p.title}</h2>
+          <p className="project__tag">{p.tagline}</p>
+          <p className="project__desc"><strong>De l'idée au résultat. Chaque étape compte.</strong></p>
+          <ul className="axem-markers" aria-label="Les quatre piliers AXEM">
+            <li><span className="gold-letter">A</span>NALYSER</li>
+            <li>E<span className="gold-letter">X</span>PLORER</li>
+            <li><span className="gold-letter">E</span>XPÉRIMENTER</li>
+            <li><span className="gold-letter">M</span>ESURER</li>
+          </ul>
+          <p className="method-conclusion">
+            <strong>La technologie est un moyen. L'impact est l'objectif.</strong>
+          </p>
+          <div className="project__cta">
+            <button type="button" className="btn" onClick={() => onOpen("aura")}>
+              Découvrir notre méthode <Arrow />
+            </button>
+            <Link to="/cas-pratique" className="btn btn--ghost">
+              Voir une étude de cas
+            </Link>
+            <Link to="/diagnostic" className="btn btn--ghost">
+              Lancer mon diagnostic IA
+            </Link>
+          </div>
         </div>
       </Beat>
     );
@@ -234,29 +236,31 @@ function ProjectBeat({ id, right, onOpen }: { id: ProjectId; right?: boolean; on
   if (id === "azura") {
     return (
       <Beat id="azura" className="beat--project">
-        <p className="eyebrow" style={{ marginTop: 0 }}>Trajectoire IA</p>
-        <h2 className="project__title project__title--md">{p.title}</h2>
-        <p className="project__tag">{p.tagline}</p>
-        <p className="project__desc">{p.desc}</p>
-        <ul className="chips">
-          {p.tags.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ul>
-        <ol className="cap-timeline" aria-label="Progression sur 12 mois">
-          <li><strong>Mois 1 à 2 - Comprendre :</strong> Diagnostic, cartographie et priorités.</li>
-          <li><strong>Mois 3 à 4 - Structurer :</strong> Charte IA, formation et cas d'usage.</li>
-          <li><strong>Mois 5 à 8 - Déployer :</strong> Expérimentation et automatisations.</li>
-          <li><strong>Mois 9 à 12 - Mesurer et améliorer :</strong> Bilan et feuille de route.</li>
-        </ol>
-        <p className="cap-note">Calendrier indicatif adapté à chaque entreprise.</p>
-        <div className="project__cta">
-          <button type="button" className="btn" onClick={() => onOpen("azura")}>
-            Découvrir la trajectoire <Arrow />
-          </button>
-          <Link to="/diagnostic" className="btn btn--ghost">
-            Lancer mon diagnostic IA
-          </Link>
+        <div className="beat__panel">
+          <p className="eyebrow" style={{ marginTop: 0 }}>Trajectoire IA sur 12 mois</p>
+          <h2 className="project__title project__title--md">{p.title}</h2>
+          <p className="project__tag">{p.tagline}</p>
+          <p className="project__desc">{p.desc}</p>
+          <ul className="chips">
+            {p.tags.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <ol className="cap-timeline" aria-label="Progression sur 12 mois">
+            <li><strong>Mois 1 à 2 - Comprendre :</strong> Diagnostic, cartographie et priorités.</li>
+            <li><strong>Mois 3 à 4 - Structurer :</strong> Charte IA, formation et cas d'usage.</li>
+            <li><strong>Mois 5 à 8 - Déployer :</strong> Expérimentation et automatisations.</li>
+            <li><strong>Mois 9 à 12 - Mesurer et améliorer :</strong> Bilan et feuille de route.</li>
+          </ol>
+          <p className="cap-note">Calendrier indicatif adapté à chaque entreprise.</p>
+          <div className="project__cta">
+            <button type="button" className="btn" onClick={() => onOpen("azura")}>
+              Découvrir la trajectoire <Arrow />
+            </button>
+            <Link to="/diagnostic" className="btn btn--ghost">
+              Lancer mon diagnostic IA
+            </Link>
+          </div>
         </div>
       </Beat>
     );
@@ -408,8 +412,8 @@ export default function Atelier() {
           refs.card.classList.toggle("is-selected", idx === store.activePillar);
         }
 
-        const cw = 216;
-        const ch = 82;
+        const cw = 268;
+        const ch = 96;
         const tx = clamp(proj.x + spec.dx - cw / 2, 24, w - cw - 68);
         const ty = clamp(proj.y + spec.dy - ch / 2, 92, h - ch - 36);
         refs.card.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
@@ -544,15 +548,21 @@ export default function Atelier() {
 
         {/* PAGE 02 - ATRIUM (les 4 points blancs s'affichent directement sur la pierre suspendue) */}
         <Beat id="atrium" className="beat--note">
-          <h2>
-            Une seule pierre
-            <br />
-            suspendue dans la lumière.
-          </h2>
-          <p>Faites défiler : chaque point d'analyse apparaît directement sur la pierre pour révéler vos usages, votre temps et votre potentiel IA.</p>
-          <Link to="/diagnostic" className="btn">
-            Lancer le diagnostic <Arrow />
-          </Link>
+          <div className="beat__panel">
+            <h2>
+              L'IA ne doit pas être une promesse.
+              <br />
+              Elle doit produire des résultats.
+            </h2>
+            <p style={{ maxWidth: "none" }}>
+              AXEM IMPACT-360 vous accompagne pour analyser vos processus, expérimenter les bonnes solutions, mesurer les résultats et faire évoluer votre entreprise durablement.
+            </p>
+            <div className="project__cta">
+              <Link to="/diagnostic" className="btn">
+                Lancer le diagnostic <Arrow />
+              </Link>
+            </div>
+          </div>
         </Beat>
 
         {/* PAGE 03 - ESCALIER */}

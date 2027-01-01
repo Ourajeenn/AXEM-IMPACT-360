@@ -5,7 +5,7 @@ import { CAL_BOOKING_URL } from "@/components/SiteShell";
 export const Route = createFileRoute("/cas-pratique")({
   head: () => ({
     meta: [
-      { title: "Lundi, 8 h 57 - AXEM IA" },
+      { title: "Lundi, 8 h 57 - AXEM IMPACT-360" },
       { name: "description", content: "Rendre l'IA simple, rentable et actionnable. Cas pratique : à la main vs avec l'IA et votre relecture." },
     ],
   }),
@@ -124,7 +124,7 @@ function CasPratique() {
       <header className="cp-header">
         <div className="cp-header__left">
           <Link to="/" className="cp-logo">
-            axem<sup>IA</sup>
+            AXEM <sup>IMPACT-360</sup>
           </Link>
           <span>Rendre l'IA simple, rentable et actionnable.</span>
         </div>

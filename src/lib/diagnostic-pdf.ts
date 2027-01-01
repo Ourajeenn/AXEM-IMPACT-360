@@ -64,177 +64,277 @@ export async function loadJsPdf(): Promise<(typeof import("jspdf"))["jsPDF"]> {
   return ctor;
 }
 
-/** Construit une synthèse PDF harmonisée tenant strictement sur UNE page A4 sans coupure de texte. */
+/** Construit une synthèse PDF structurée et lisible tenant strictement sur UNE page A4. */
 export async function generateDiagnosticPdf(answers: Answers, report: DiagnosticReport, client: PdfClientInfo) {
   const JsPDF = await loadJsPdf();
   const doc = new JsPDF({ unit: "mm", format: "a4" });
-  const marginX = 14;
-  const maxW = 182;
+  const pageW = 210;
+  const marginX = 12;
+  const maxW = pageW - marginX * 2; // 186 mm
+  const colGap = 6;
+  const halfW = (maxW - colGap) / 2; // 90 mm
   const maxY = 283;
-  let y = 13;
 
-  const sectionTitle = (title: string) => {
-    if (y > maxY - 8) return;
-    doc.setDrawColor(185, 155, 117);
-    doc.setLineWidth(0.25);
-    doc.line(marginX, y, marginX + maxW, y);
-    y += 3.8;
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.8);
-    doc.setTextColor(22, 24, 28);
-    doc.text(sanitizePdfText(title), marginX, y);
-    y += 3.8;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.6);
-    doc.setTextColor(58, 60, 66);
-  };
+  const today = new Date();
+  const dateFr = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
+  const nomEntreprise = client.entreprise || answers.entrepriseNom || "Entreprise";
 
-  const writeLines = (items: string[], lineH = 3.4, indent = 0) => {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.6);
-    doc.setTextColor(58, 60, 66);
-    for (const raw of items) {
-      const clean = sanitizePdfText(raw);
-      if (!clean) continue;
-      const wrapped = doc.splitTextToSize(clean, maxW - indent) as string[];
-      for (const part of wrapped) {
-        if (y > maxY) return;
-        doc.text(part, marginX + indent, y);
-        y += lineH;
-      }
-    }
-  };
+  // Bandeau d'en-tête anthracite + filet doré
+  doc.setFillColor(18, 21, 26);
+  doc.rect(0, 0, pageW, 24, "F");
+  doc.setFillColor(185, 155, 117);
+  doc.rect(0, 24, pageW, 0.9, "F");
 
-  // En-tête harmonisée
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
-  doc.setTextColor(18, 20, 24);
-  doc.text("AXEM IMPACT-360", marginX, y);
+  doc.setTextColor(245, 241, 234);
+  doc.text("AXEM IMPACT-360", marginX, 10.5);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(217, 184, 140);
+  doc.text(
+    sanitizePdfText(`SYNTHÈSE DE DIAGNOSTIC IA & ROI${client.referenceId ? `  |  RÉF. ${client.referenceId}` : ""}`),
+    marginX,
+    17,
+  );
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
-  doc.setTextColor(105, 108, 114);
-  const today = new Date();
-  const dateFr = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
-  doc.text(sanitizePdfText(`Éditée le ${dateFr}`), marginX + maxW, y, { align: "right" });
-  y += 4.3;
+  doc.setTextColor(200, 196, 188);
+  doc.text(sanitizePdfText(`Éditée le ${dateFr}`), pageW - marginX, 10.5, { align: "right" });
+  doc.text(sanitizePdfText(`Fiabilité : ${report.indiceFiabilite.niveau}`), pageW - marginX, 17, { align: "right" });
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.8);
-  doc.setTextColor(138, 106, 68);
-  doc.text(
-    sanitizePdfText(`Synthèse de diagnostic IA & ROI${client.referenceId ? ` - Réf. ${client.referenceId}` : ""}`),
-    marginX,
-    y,
-  );
-  y += 4.5;
+  let y = 30.5;
 
-  // 1. Profil de l'entreprise
-  sectionTitle("1. Profil de l'entreprise");
-  const nomEntreprise = client.entreprise || answers.entrepriseNom || "-";
+  const sectionHeader = (num: string, title: string) => {
+    doc.setFillColor(243, 239, 232);
+    doc.roundedRect(marginX, y, maxW, 6.2, 1, 1, "F");
+    doc.setFillColor(185, 155, 117);
+    doc.rect(marginX, y, 2.2, 6.2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.6);
+    doc.setTextColor(22, 24, 28);
+    doc.text(sanitizePdfText(`${num}  ${title}`), marginX + 4.5, y + 4.3);
+    y += 8.5;
+  };
+
+  // 1. Profil entreprise & périmètre (2 colonnes structurées)
+  sectionHeader("01", "PROFIL ENTREPRISE & PÉRIMÈTRE ANALYSÉ");
+  const toolsSummary = [
+    ...answers.outils.map((t) => TOOLS[t]).filter(Boolean),
+    ...(answers.outilsTexte.trim() ? [answers.outilsTexte.trim()] : []),
+  ].join(", ");
+  const diffsSummary = answers.difficultes.map((d) => OPERATIONAL_DIFFICULTIES[d]).filter(Boolean).join(", ");
   const objText =
     answers.objectifs
       .map((o) => OBJECTIVES[o])
       .filter(Boolean)
+      .slice(0, 3)
       .join(", ") ||
     OBJECTIVES[answers.priorite] ||
     "-";
-  writeLines([
-    `Client : ${client.nom || "-"} (${ROLES[answers.fonction] ?? "-"}) - ${nomEntreprise} | ${client.email || "-"} | ${client.tel || "-"}`,
-    `Secteur : ${SECTORS[answers.secteur] ?? "-"} | Taille : ${COMPANY_SIZES[answers.tailleEntreprise] ?? "-"} | Service clé : ${SERVICES[answers.servicePrincipal] ?? "-"}`,
-    `Objectifs recherchés : ${objText}`,
-  ]);
-  y += 1.2;
 
-  // 2. Situation actuelle
-  sectionTitle("2. Situation actuelle & processus analysés");
-  const toolsSummary = [...answers.outils.map((t) => TOOLS[t]).filter(Boolean), ...(answers.outilsTexte.trim() ? [answers.outilsTexte.trim()] : [])].join(", ");
-  const diffsSummary = answers.difficultes.map((d) => OPERATIONAL_DIFFICULTIES[d]).filter(Boolean).join(", ");
-  writeLines([
-    `Périmètre : ${report.impact.collaborateursConcernes} collaborateur(s) concernés | Temps annuel actuel (H0) : ${fmtPdfInt(report.impact.heuresAnnuelles)} h/an (${report.impact.tempsMoyenParCollaborateur} h/pers)`,
-    `Outils : ${toolsSummary || "-"} | Difficultés : ${diffsSummary || "-"}${client.besoin ? ` | Note : ${client.besoin}` : ""}`,
-  ]);
-  y += 1.2;
+  const leftCol = [
+    `Entreprise : ${nomEntreprise}`,
+    `Interlocuteur : ${client.nom || "-"} (${ROLES[answers.fonction] ?? "-"})`,
+    `Contact : ${client.email || "-"} | ${client.tel || "-"}`,
+    `Secteur & taille : ${SECTORS[answers.secteur] ?? "-"} (${COMPANY_SIZES[answers.tailleEntreprise] ?? "-"})`,
+  ];
+  const rightCol = [
+    `Service clé : ${SERVICES[answers.servicePrincipal] ?? "-"}`,
+    `Objectifs : ${objText}`,
+    `Outils : ${toolsSummary || "-"}`,
+    `Freins : ${diffsSummary || "-"}`,
+  ];
 
-  // 3. Opportunités identifiées
-  sectionTitle("3. Opportunités identifiées & priorisation");
-  writeLines(
-    report.taskEvaluations.slice(0, 3).map(
-      (t) => `- [${t.prioriteNiveau}] ${t.taskName} (${fmtPdfInt(t.heuresAnnuelles)} h/an) : ${t.categorie} - ${t.technologie}`,
-    ),
-  );
-  y += 1.2;
-
-  // 4. Analyse économique & ROI réaliste (encadré sans débordement)
-  sectionTitle("4. Analyse économique, capacité libérable & ROI");
-  const { impact } = report;
-  const line1 = sanitizePdfText(
-    `Temps mobilisé : ${fmtPdfInt(impact.heuresAnnuelles)} h/an | Valeur théorique : ${fmtPdfInt(impact.valeurTempsAnnuel)} €/an | Coûts An 1 : ${impact.coutEstime.coutsConnus ? `${fmtPdfInt(impact.coutEstime.totalAn1)} €` : "À chiffrer"}`,
-  );
-  const line2 = sanitizePdfText(
-    impact.roiPourcent !== null
-      ? `ROI prévisionnel An 1 : ${impact.roiPourcent}% | Retour : ${impact.delaiRetourMois ?? "> 60"} mois | Score IA : ${report.scoreMaturationIA}/100`
-      : `${impact.roiStatutMessage} | Score IA : ${report.scoreMaturationIA}/100`,
-  );
-  const boxLines1 = doc.splitTextToSize(line1, maxW - 6) as string[];
-  const boxLines2 = doc.splitTextToSize(line2, maxW - 6) as string[];
-  const boxH = (boxLines1.length + boxLines2.length) * 3.8 + 4.2;
-
-  doc.setFillColor(246, 244, 239);
-  doc.roundedRect(marginX, y - 0.8, maxW, boxH, 1.5, 1.5, "F");
-  let boxY = y + 3;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.8);
-  doc.setTextColor(25, 28, 32);
-  for (const l of boxLines1) {
-    doc.text(l, marginX + 3, boxY);
-    boxY += 3.8;
-  }
+  let yL = y;
+  let yR = y;
   doc.setFont("helvetica", "normal");
-  doc.setTextColor(138, 106, 68);
-  for (const l of boxLines2) {
-    doc.text(l, marginX + 3, boxY);
-    boxY += 3.8;
+  doc.setFontSize(7.6);
+  doc.setTextColor(45, 48, 54);
+  for (const line of leftCol) {
+    for (const part of doc.splitTextToSize(sanitizePdfText(line), halfW) as string[]) {
+      doc.text(part, marginX, yL);
+      yL += 3.5;
+    }
   }
-  y += boxH + 1.5;
+  for (const line of rightCol) {
+    for (const part of doc.splitTextToSize(sanitizePdfText(line), halfW) as string[]) {
+      doc.text(part, marginX + halfW + colGap, yR);
+      yR += 3.5;
+    }
+  }
+  y = Math.max(yL, yR) + 2;
 
-  writeLines([
-    impact.noteValorisation,
-    ...impact.scenarios.map(
-      (s) => `- ${s.label} : ${fmtPdfInt(s.heuresLiberees)} h/an récupérables (${s.etpEquivalents} ETP) - valeur capacité ${fmtPdfInt(s.valeurCapaciteLiberee)} €/an`,
-    ),
-  ]);
+  // 2. Synthèse chiffrée & Scénarios réalistes
+  sectionHeader("02", "TEMPS ACTUEL MOBILISÉ, CAPACITÉ RÉCUPÉRABLE & ROI");
+  const { impact } = report;
+  const cardW = (maxW - 8) / 3;
+  const cards = [
+    {
+      label: "TEMPS MOBILISÉ (H0)",
+      value: `${fmtPdfInt(impact.heuresAnnuelles)} h/an`,
+      sub: `${impact.collaborateursConcernes} pers. | ${impact.tempsMoyenParCollaborateur} h/pers.`,
+    },
+    {
+      label: "VALEUR THÉORIQUE DU TEMPS",
+      value: `${fmtPdfInt(impact.valeurTempsAnnuel)} €/an`,
+      sub: "Valorisation non assimilable à du cash direct",
+    },
+    {
+      label: `FORMULE ${report.pack.shortName}`,
+      value: impact.roiPourcent !== null ? `ROI ${impact.roiPourcent}% (An 1)` : `Score ${report.scoreMaturationIA}/100`,
+      sub: impact.roiPourcent !== null ? `Retour mois ${impact.delaiRetourMois ?? ">60"}` : "Chiffrage requis pour ROI",
+    },
+  ];
+  cards.forEach((c, idx) => {
+    const cx = marginX + idx * (cardW + 4);
+    doc.setFillColor(248, 246, 241);
+    doc.setDrawColor(215, 204, 186);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(cx, y, cardW, 14.5, 1.5, 1.5, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.6);
+    doc.setTextColor(138, 106, 68);
+    doc.text(sanitizePdfText(c.label), cx + 2.8, y + 4);
+    doc.setFontSize(9.8);
+    doc.setTextColor(18, 21, 26);
+    doc.text(sanitizePdfText(c.value), cx + 2.8, y + 8.9);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    doc.setTextColor(80, 84, 90);
+    doc.text(sanitizePdfText(c.sub).slice(0, 44), cx + 2.8, y + 12.6);
+  });
+  y += 17;
+
+  // Tableau des 3 scénarios
+  const colX = [marginX + 2, marginX + 54, marginX + 104, marginX + 144];
+  doc.setFillColor(235, 231, 223);
+  doc.rect(marginX, y, maxW, 5, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.1);
+  doc.setTextColor(30, 32, 36);
+  doc.text("Scénario", colX[0]!, y + 3.5);
+  doc.text("Capacité libérée", colX[1]!, y + 3.5);
+  doc.text("Équiv. ETP", colX[2]!, y + 3.5);
+  doc.text("Valeur capacité", colX[3]!, y + 3.5);
+  y += 5.5;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.3);
+  for (const s of impact.scenarios) {
+    doc.setTextColor(35, 38, 42);
+    doc.text(sanitizePdfText(s.label), colX[0]!, y + 3.3);
+    doc.text(sanitizePdfText(`${fmtPdfInt(s.heuresLiberees)} h/an (-${s.tempsResiduelEtExceptions} h résiduel)`), colX[1]!, y + 3.3);
+    doc.text(sanitizePdfText(`${s.etpEquivalents} ETP`), colX[2]!, y + 3.3);
+    doc.text(sanitizePdfText(`${fmtPdfInt(s.valeurCapaciteLiberee)} €/an`), colX[3]!, y + 3.3);
+    doc.setDrawColor(230, 226, 218);
+    doc.line(marginX, y + 4.7, marginX + maxW, y + 4.7);
+    y += 5.1;
+  }
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(6.9);
+  doc.setTextColor(120, 92, 58);
+  for (const p of doc.splitTextToSize(sanitizePdfText(`Statut économique : ${impact.roiStatutMessage}`), maxW) as string[]) {
+    doc.text(p, marginX, y + 2.8);
+    y += 3.3;
+  }
+  y += 2.5;
+
+  // 3. Opportunités identifiées & priorisation
+  sectionHeader("03", "OPPORTUNITÉS IDENTIFIÉES & RECOMMANDATIONS AXEM");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(25, 28, 32);
+  for (const line of doc.splitTextToSize(sanitizePdfText(`Formule ${report.pack.name} (${report.pack.goal}) : ${report.pack.includes}`), maxW) as string[]) {
+    if (y > maxY - 20) break;
+    doc.text(line, marginX, y);
+    y += 3.5;
+  }
+  y += 0.8;
+
+  for (const t of report.taskEvaluations.slice(0, 3)) {
+    if (y > maxY - 18) break;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.4);
+    doc.setTextColor(138, 106, 68);
+    const title = sanitizePdfText(`[${t.prioriteNiveau}] ${t.taskName} (${fmtPdfInt(t.heuresAnnuelles)} h/an) - ${t.categorie}`);
+    for (const part of doc.splitTextToSize(title, maxW) as string[]) {
+      doc.text(part, marginX, y);
+      y += 3.3;
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.1);
+    doc.setTextColor(58, 60, 66);
+    const detail = sanitizePdfText(`${t.technologie} : ${t.solutionEnvisagee} Contrôle : ${t.validationHumaineTexte}`);
+    for (const part of doc.splitTextToSize(detail, maxW - 3) as string[]) {
+      if (y > maxY - 15) break;
+      doc.text(part, marginX + 3, y);
+      y += 3.2;
+    }
+    y += 0.8;
+  }
   y += 1.2;
 
-  // 5. Recommandations AXEM & KPIs Avant / Après
-  sectionTitle(`5. Recommandations AXEM : ${report.pack.name} (${report.pack.goal})`);
-  writeLines([
-    report.pack.includes,
-    ...report.taskEvaluations.slice(0, 2).map((t) => `- ${t.taskName} : ${t.solutionEnvisagee} (${t.validationHumaineTexte})`),
-    ...report.kpisSuivi.slice(0, 3).map((k) => `- KPI ${k.indicateur} : Initial [${k.valeurInitiale}] -> Objectif [${k.objectif}]`),
-  ]);
-  y += 1.2;
+  // 4. Indicateurs Avant / Après
+  sectionHeader("04", "INDICATEURS DE SUIVI AVANT / APRÈS");
+  const kCol = [marginX + 2, marginX + 68, marginX + 124];
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.setTextColor(35, 38, 42);
+  doc.text("Indicateur", kCol[0]!, y);
+  doc.text("Situation initiale", kCol[1]!, y);
+  doc.text("Objectif cible AXEM", kCol[2]!, y);
+  y += 3.6;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  for (const k of report.kpisSuivi.slice(0, 4)) {
+    if (y > maxY - 16) break;
+    doc.setTextColor(40, 42, 46);
+    doc.text(sanitizePdfText(k.indicateur).slice(0, 40), kCol[0]!, y);
+    doc.setTextColor(80, 82, 86);
+    doc.text(sanitizePdfText(k.valeurInitiale).slice(0, 32), kCol[1]!, y);
+    doc.setTextColor(138, 106, 68);
+    doc.text(sanitizePdfText(k.objectif).slice(0, 36), kCol[2]!, y);
+    y += 3.7;
+  }
+  y += 2;
 
-  // 6. Feuille de route & Limites
-  sectionTitle("6. Feuille de route, limites & prochaine étape");
-  const rdvLine =
-    client.modeConversion === "rdv" && client.date
-      ? `Rendez-vous demandé : ${client.date} à ${client.creneau} (${client.canal}) - Contact : contact@axem-impact360.com`
-      : "Synthèse transmise sans rendez-vous immédiat - Prise de RDV libre sur cal.com/clement-predo-pwh2dk/echange-30min";
-  writeLines([
-    "Feuille de route : 1. Cadrage sur 20-30 dossiers réels -> 2. Prototype Priorité 1 avec contrôle humain -> 3. Mesure J+30 & formation.",
-    `Fiabilité : ${report.indiceFiabilite.niveau} (${report.indiceFiabilite.raison})${report.alertesCoherence[0] ? ` | Point de vigilance : ${report.alertesCoherence[0]}` : ""}`,
-    rdvLine,
-  ]);
+  // 5. Feuille de route, limites & prochaine étape
+  if (y < maxY - 14) {
+    sectionHeader("05", "FEUILLE DE ROUTE, LIMITES & PROCHAINE ÉTAPE");
+    const rdvLine =
+      client.modeConversion === "rdv" && client.date
+        ? `Rendez-vous demandé : ${client.date} à ${client.creneau} (${client.canal}) | contact@axem-impact360.com`
+        : "Synthèse transmise | Prise de rendez-vous libre (30 min) : cal.com/clement-predo-pwh2dk/echange-30min";
+    const footerNotes = [
+      "1. Cadrage sur 20-30 dossiers réels & vérification données  ->  2. Prototype Priorité 1 avec contrôle humain  ->  3. Mesure J+30.",
+      `Limites : ${report.indiceFiabilite.raison}${report.alertesCoherence[0] ? ` (${report.alertesCoherence[0]})` : ""}`,
+      rdvLine,
+    ];
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.1);
+    doc.setTextColor(55, 58, 64);
+    for (const line of footerNotes) {
+      for (const part of doc.splitTextToSize(sanitizePdfText(line), maxW) as string[]) {
+        if (y > maxY) break;
+        doc.text(part, marginX, y);
+        y += 3.3;
+      }
+    }
+  }
 
   // Pied de page garanti page 1
+  doc.setDrawColor(215, 204, 186);
+  doc.line(marginX, 285.5, pageW - marginX, 285.5);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.2);
-  doc.setTextColor(125, 128, 132);
+  doc.setFontSize(6.9);
+  doc.setTextColor(115, 118, 124);
   doc.text(
-    sanitizePdfText("Estimation indicative basée sur les données et hypothèses déclarées - Page 1 / 1 - AXEM IMPACT-360"),
+    sanitizePdfText("Estimation indicative basée sur les données et hypothèses déclarées - Document non contractuel - Page 1 / 1 - AXEM IMPACT-360"),
     marginX,
-    289,
+    289.2,
   );
 
   const slug = (nomEntreprise !== "-" ? nomEntreprise : "client").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
