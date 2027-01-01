@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
-import { sceneOf, store } from "../store";
+import { SCENE_MARKERS, sceneOf, store, type MarkerId } from "../store";
 import type { V3 } from "../paths";
 
 export const unitBox = new THREE.BoxGeometry(1, 1, 1);
@@ -366,5 +366,32 @@ export function Mountains({ radius, height, seed, color, from = 0, to = Math.PI 
     <mesh geometry={geo} frustumCulled={false}>
       <meshBasicMaterial color={color} side={THREE.DoubleSide} fog={false} />
     </mesh>
+  );
+}
+
+const dotGeo = new THREE.SphereGeometry(1, 14, 12);
+
+/** Glowing white 3D anchor dot directly on scene geometry, revealed sequentially by scroll position. */
+export function ScrollDot({ id, size = 0.06, color = "#ffffff" }: { id: MarkerId; size?: number; color?: string }) {
+  const ref = useRef<THREE.Group>(null);
+  const spec = SCENE_MARKERS.find((m) => m.id === id)!;
+  const mat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.8), toneMapped: false }),
+    [color],
+  );
+  useFrame((st) => {
+    const g = ref.current;
+    if (!g) return;
+    const on = store.c >= spec.minC && store.c <= spec.maxC;
+    g.visible = on;
+    if (on) {
+      const pulse = 1 + 0.16 * Math.sin(st.clock.elapsedTime * 3.5);
+      g.scale.setScalar(size * pulse);
+    }
+  });
+  return (
+    <group ref={ref} position={spec.pos} visible={false}>
+      <mesh geometry={dotGeo} material={mat} />
+    </group>
   );
 }

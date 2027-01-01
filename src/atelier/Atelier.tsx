@@ -7,29 +7,152 @@ import { Link } from "@tanstack/react-router";
 import { CAL_BOOKING_URL, SiteHeader, SITE_LINKS } from "@/components/SiteShell";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BRAND, BRAND_FULL, CHAPTERS, PROJECTS, type ProjectId } from "./data";
-import { CHAPTER_COUNT, readScroll, scrollToChapter, store } from "./store";
+import { CHAPTER_COUNT, SCENE_MARKERS, readScroll, scrollToChapter, store, type MarkerId } from "./store";
 
 const World = lazy(() => import("./scene/World"));
 
-const CHAPTER_TARGETS = [0, 1.25, 2.4, 3.55, 4.3, 5.65, 6.82, 7.5, 8.75] as const;
+const CHAPTER_TARGETS = [0, 1.25, 2.4, 3.55, 4.45, 5.6, 6.82, 7.52, 8.75] as const;
 
 const BEATS: Record<string, [number, number]> = {
   hero: [-1, 0.32],
-  atrium: [0.95, 1.68],
+  atrium: [0.92, 1.76],
   stair: [1.95, 2.9],
-  aura: [3.26, 3.8],
+  aura: [3.26, 3.84],
   door: [3.92, 4.08],
-  azura: [4.1, 4.62],
-  breath: [4.93, 5.07],
-  consolid3: [5.4, 5.84],
+  azura: [4.1, 4.94],
+  breath: [4.95, 5.07],
+  consolid3: [5.36, 5.88],
   seam: [5.93, 6.07],
   letters: [6.22, 6.6],
   axem: [6.7, 6.96],
-  studio: [7.22, 7.86],
+  studio: [7.22, 7.9],
   contact: [8.48, 9.5],
 };
 const FADE = 0.07;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
+
+type MarkerContent = {
+  kicker: string;
+  title: string;
+  text: string;
+  footer?: string;
+};
+
+const MARKER_COPY: Record<MarkerId, MarkerContent> = {
+  // Page 02 - Pierre suspendue (Atrium)
+  "stone-1": {
+    kicker: "01 - VOS USAGES",
+    title: "Comment votre entreprise utilise-t-elle déjà l'IA ?",
+    text: "Outils utilisés, pratiques des collaborateurs et niveau de maîtrise.",
+    footer: "Recueilli dans le diagnostic.",
+  },
+  "stone-2": {
+    kicker: "02 - VOTRE TEMPS",
+    title: "Où perdez-vous le plus de temps ?",
+    text: "Tâches répétitives, saisies manuelles, recherches d'infos et relances.",
+    footer: "Processus à étudier.",
+  },
+  "stone-3": {
+    kicker: "03 - VOS POINTS DE VIGILANCE",
+    title: "Vos usages sont-ils suffisamment encadrés ?",
+    text: "Données sensibles, règles internes, accès et validation humaine.",
+    footer: "À approfondir avec AXEM.",
+  },
+  "stone-4": {
+    kicker: "04 - VOTRE POTENTIEL",
+    title: "Quelles améliorations sont envisageables ?",
+    text: "Formation, automatisation et solutions IA adaptées à votre activité.",
+    footer: "Pistes à valider avec AXEM.",
+  },
+
+  // Page 04 - AXEM IMPACT-360 (Île architecturale)
+  "method-1": {
+    kicker: "01 - LA BASE · ANALYSER",
+    title: "Comprendre avant de construire.",
+    text: "Étudier vos processus, outils, équipes et tâches chronophages.",
+    footer: "Livrable : diagnostic & cartographie.",
+  },
+  "method-2": {
+    kicker: "02 - LES NIVEAUX · EXPLORER",
+    title: "Identifier les bonnes opportunités.",
+    text: "Comparer les solutions, prioriser les cas d'usage et tracer la feuille de route.",
+    footer: "Livrable : plan d'action & priorités.",
+  },
+  "method-3": {
+    kicker: "03 - LE PILIER CENTRAL · EXPÉRIMENTER",
+    title: "Construire, tester et ajuster.",
+    text: "Développer des automatisations, assistants IA ou outils sur mesure.",
+    footer: "Livrable : prototype testé & validé.",
+  },
+  "method-4": {
+    kicker: "04 - LA LUMIÈRE · MESURER",
+    title: "Vérifier la valeur créée.",
+    text: "Observer l'usage réel, le temps libéré, les incidents et axes d'amélioration.",
+    footer: "Livrable : bilan d'impact.",
+  },
+
+  // Page 05 - Yacht CAP 12 MOIS
+  "yacht-1": {
+    kicker: "01 - LE CAP (Superstructure)",
+    title: "Définir votre cap stratégique.",
+    text: "Diagnostic de maturité IA, besoins prioritaires et analyse des risques.",
+  },
+  "yacht-2": {
+    kicker: "02 - LES MOYENS (Pont)",
+    title: "Choisir les solutions adaptées.",
+    text: "Formation des collaborateurs, usages responsables et référents IA.",
+  },
+  "yacht-3": {
+    kicker: "03 - LES FONDATIONS (Coque)",
+    title: "Construire des fondations fiables.",
+    text: "Intégration aux outils, sécurité des données et adoption terrain.",
+  },
+  "yacht-4": {
+    kicker: "04 - LA TRAJECTOIRE (Sillage)",
+    title: "Mesurer les progrès et avancer.",
+    text: "Suivi des résultats, mise à jour des règles et amélioration continue.",
+  },
+
+  // Page 06 - Consolid3 : questions directement au-dessus des 3 blocs 3D
+  "pillar-1": {
+    kicker: "01 - ESSENTIEL",
+    title: "« Vos usages sont-ils sécurisés et maîtrisés ? »",
+    text: "Prendre en main l'IA avec cadre, guides et suivi initial.",
+  },
+  "pillar-2": {
+    kicker: "02 - PERFORMANCE",
+    title: "« Quelles tâches peuvent réellement être automatisées ? »",
+    text: "Optimiser les automatisations et mesurer les gains concrets.",
+  },
+  "pillar-3": {
+    kicker: "03 - PARTENAIRE",
+    title: "« Comment faire évoluer votre stratégie dans le temps ? »",
+    text: "Piloter avec un référent dédié et une feuille de route évolutive.",
+  },
+
+  // Page 08 - Studio : 4 points le long de la structure verticale
+  "studio-1": {
+    kicker: "01 - SURVEILLER",
+    title: "Les anomalies sont détectées et traitées.",
+    text: "Contrôle continu des automatisations et suivi des incidents.",
+  },
+  "studio-2": {
+    kicker: "02 - MAINTENIR",
+    title: "Les solutions restent compatibles.",
+    text: "Mises à jour selon l'évolution de vos logiciels, API et modèles IA.",
+  },
+  "studio-3": {
+    kicker: "03 - ACCOMPAGNER",
+    title: "Vos équipes ne sont jamais seules.",
+    text: "Support, intégration des nouveaux collaborateurs et bonnes pratiques.",
+  },
+  "studio-4": {
+    kicker: "04 - AMÉLIORER",
+    title: "Les résultats orientent la suite.",
+    text: "Bilans périodiques, analyse des KPIs et nouvelles optimisations.",
+  },
+};
 
 function hasWebGL() {
   try {
@@ -74,174 +197,68 @@ function Glass({ className = "", children }: { className?: string; children: Rea
   );
 }
 
-const CONSOLID3_INTERACTIVE = [
-  {
-    id: "essentiel",
-    num: "01",
-    name: "ESSENTIEL",
-    role: "Structurer et sécuriser",
-    question: "Vos usages sont-ils sécurisés et maîtrisés ?",
-    bullets: ["Évaluer les usages de l'IA.", "Identifier les risques.", "Définir les règles internes.", "Former les équipes aux bons usages."],
-  },
-  {
-    id: "performance",
-    num: "02",
-    name: "PERFORMANCE",
-    role: "Automatiser et optimiser",
-    question: "Quelles tâches peuvent réellement être automatisées ?",
-    bullets: ["Identifier les tâches répétitives.", "Construire des automatisations.", "Intégrer les outils aux processus.", "Mesurer les gains réellement obtenus."],
-  },
-  {
-    id: "partenaire",
-    num: "03",
-    name: "PARTENAIRE",
-    role: "Piloter et faire évoluer",
-    question: "Comment faire évoluer votre stratégie dans le temps ?",
-    bullets: ["Définir une feuille de route IA.", "Mettre en place une gouvernance.", "Suivre les indicateurs.", "Organiser l'amélioration continue."],
-  },
-] as const;
-
-function ProjectBeat({
-  id,
-  right,
-  onOpen,
-}: {
-  id: ProjectId;
-  right?: boolean;
-  onOpen: (id: ProjectId) => void;
-}) {
+function ProjectBeat({ id, right, onOpen }: { id: ProjectId; right?: boolean; onOpen: (id: ProjectId) => void }) {
   const p = PROJECTS[id];
-  const [selectedConsolid3, setSelectedConsolid3] = useState<string>("performance");
 
   if (id === "aura") {
     return (
-      <Beat id="aura" className="beat--wide beat--method">
-        <div className="beat__col">
-          <p className="eyebrow" style={{ marginTop: 0 }}>La méthode</p>
-          <h2 className="project__title project__title--md">{p.title}</h2>
-          <p className="project__tag">{p.tagline}</p>
-          <p className="project__desc"><strong>De l'idée au résultat. Chaque étape compte.</strong></p>
-          <p className="project__desc">{p.desc}</p>
-          <ul className="axem-markers" aria-label="Les quatre piliers AXEM">
-            <li><span className="gold-letter">A</span>NALYSER</li>
-            <li>E<span className="gold-letter">X</span>PLORER</li>
-            <li><span className="gold-letter">E</span>XPÉRIMENTER</li>
-            <li><span className="gold-letter">M</span>ESURER</li>
-          </ul>
-          <div className="project__cta">
-            <button type="button" className="btn" onClick={() => onOpen("aura")}>
-              Découvrir notre méthode <Arrow />
-            </button>
-            <Link to="/cas-pratique" className="btn btn--ghost">
-              Voir une étude de cas
-            </Link>
-            <Link to="/diagnostic" className="btn btn--ghost">
-              Lancer mon diagnostic IA
-            </Link>
-          </div>
-          <p className="method-conclusion">
-            <span>Chaque étape rapproche votre entreprise d'un impact concret.</span>
-            <strong>La technologie est un moyen. L'impact est l'objectif.</strong>
-          </p>
+      <Beat id="aura" className="beat--project">
+        <p className="eyebrow" style={{ marginTop: 0 }}>La méthode</p>
+        <h2 className="project__title project__title--md">{p.title}</h2>
+        <p className="project__tag">{p.tagline}</p>
+        <p className="project__desc"><strong>De l'idée au résultat. Chaque étape compte.</strong></p>
+        <p className="project__desc">{p.desc}</p>
+        <ul className="axem-markers" aria-label="Les quatre piliers AXEM">
+          <li><span className="gold-letter">A</span>NALYSER</li>
+          <li>E<span className="gold-letter">X</span>PLORER</li>
+          <li><span className="gold-letter">E</span>XPÉRIMENTER</li>
+          <li><span className="gold-letter">M</span>ESURER</li>
+        </ul>
+        <div className="project__cta">
+          <button type="button" className="btn" onClick={() => onOpen("aura")}>
+            Découvrir notre méthode <Arrow />
+          </button>
+          <Link to="/cas-pratique" className="btn btn--ghost">
+            Voir une étude de cas
+          </Link>
+          <Link to="/diagnostic" className="btn btn--ghost">
+            Lancer mon diagnostic IA
+          </Link>
         </div>
-
-        <div className="annot-layer annot-layer--method" aria-label="Annotations architecturales AXEM IMPACT-360">
-          <div className="annot-card annot-card--s1">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>01 - LA BASE · ANALYSER</small>
-            <strong>Comprendre avant de construire.</strong>
-            <p>Étudier vos processus, vos outils, vos équipes et les tâches qui ralentissent votre activité.</p>
-            <em>Livrable : diagnostic et cartographie des besoins.</em>
-          </div>
-          <div className="annot-card annot-card--s2">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>02 - LES NIVEAUX · EXPLORER</small>
-            <strong>Identifier les bonnes opportunités.</strong>
-            <p>Comparer les solutions, prioriser les cas d'usage et définir une feuille de route adaptée à votre entreprise.</p>
-            <em>Livrable : plan d'action et priorités.</em>
-          </div>
-          <div className="annot-card annot-card--s3">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>03 - LE PILIER CENTRAL · EXPÉRIMENTER</small>
-            <strong>Construire, tester et ajuster.</strong>
-            <p>Développer des automatisations, des assistants IA ou des outils sur mesure sur des situations réelles.</p>
-            <em>Livrable : prototype testé et solution validée.</em>
-          </div>
-          <div className="annot-card annot-card--s4">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>04 - LA LUMIÈRE · MESURER</small>
-            <strong>Vérifier la valeur créée.</strong>
-            <p>Observer l'utilisation, le temps mobilisé, les incidents, les gains constatés et les axes d'amélioration.</p>
-            <em>Livrable : bilan d'impact et recommandations.</em>
-          </div>
-        </div>
+        <p className="method-conclusion">
+          <span>Chaque étape rapproche votre entreprise d'un impact concret.</span>
+          <strong>La technologie est un moyen. L'impact est l'objectif.</strong>
+        </p>
       </Beat>
     );
   }
 
   if (id === "azura") {
     return (
-      <Beat id="azura" className="beat--wide beat--cap">
-        <div className="beat__col beat__col--left">
-          <p className="eyebrow" style={{ marginTop: 0 }}>Trajectoire IA</p>
-          <h2 className="project__title project__title--md">{p.title}</h2>
-          <p className="project__tag">{p.tagline}</p>
-          <p className="project__desc">{p.desc}</p>
-          <ul className="chips">
-            {p.tags.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          <ol className="cap-timeline" aria-label="Progression sur 12 mois">
-            <li><strong>Mois 1 à 2 - Comprendre :</strong> Diagnostic, cartographie des usages et priorités.</li>
-            <li><strong>Mois 3 à 4 - Structurer :</strong> Charte IA, règles internes, formation et cas d'usage.</li>
-            <li><strong>Mois 5 à 8 - Déployer :</strong> Expérimentation, automatisations et intégration.</li>
-            <li><strong>Mois 9 à 12 - Mesurer et améliorer :</strong> Bilan, indicateurs et feuille de route.</li>
-          </ol>
-          <p className="cap-note">Calendrier indicatif, adapté au rythme et aux contraintes de chaque entreprise.</p>
-          <div className="project__cta">
-            <button type="button" className="btn" onClick={() => onOpen("azura")}>
-              Découvrir la trajectoire <Arrow />
-            </button>
-            <Link to="/diagnostic" className="btn btn--ghost">
-              Lancer mon diagnostic IA
-            </Link>
-          </div>
-        </div>
-
-        <div className="annot-layer annot-layer--yacht" aria-label="Repères sur le yacht CAP 12 MOIS">
-          <div className="annot-card annot-card--s1">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>01 - LE CAP · Définir le cap stratégique</small>
-            <strong>Diagnostic de maturité IA & besoins prioritaires</strong>
-            <p>Définir les objectifs et analyser les usages et les risques avant de choisir une technologie.</p>
-          </div>
-          <div className="annot-card annot-card--s2">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>02 - LES MOYENS · Préparer l'équipage</small>
-            <strong>Choisir les solutions adaptées & former</strong>
-            <p>Sensibiliser aux usages responsables, former les collaborateurs et désigner des référents IA.</p>
-          </div>
-          <div className="annot-card annot-card--s3">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>03 - LES FONDATIONS · Mettre en mouvement</small>
-            <strong>Construire des fondations fiables</strong>
-            <p>Connecter les outils existants, sécuriser les données et accompagner l'adoption sur le terrain.</p>
-          </div>
-          <div className="annot-card annot-card--s4">
-            <span className="annot-line" aria-hidden="true" />
-            <span className="annot-dot" aria-hidden="true" />
-            <small>04 - LA TRAJECTOIRE · Garder le cap</small>
-            <strong>Mesurer les progrès et ajuster</strong>
-            <p>Suivre les résultats réels, actualiser les règles et piloter l'amélioration continue.</p>
-          </div>
+      <Beat id="azura" className="beat--project">
+        <p className="eyebrow" style={{ marginTop: 0 }}>Trajectoire IA</p>
+        <h2 className="project__title project__title--md">{p.title}</h2>
+        <p className="project__tag">{p.tagline}</p>
+        <p className="project__desc">{p.desc}</p>
+        <ul className="chips">
+          {p.tags.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <ol className="cap-timeline" aria-label="Progression sur 12 mois">
+          <li><strong>Mois 1 à 2 - Comprendre :</strong> Diagnostic, cartographie et priorités.</li>
+          <li><strong>Mois 3 à 4 - Structurer :</strong> Charte IA, formation et cas d'usage.</li>
+          <li><strong>Mois 5 à 8 - Déployer :</strong> Expérimentation et automatisations.</li>
+          <li><strong>Mois 9 à 12 - Mesurer et améliorer :</strong> Bilan et feuille de route.</li>
+        </ol>
+        <p className="cap-note">Calendrier indicatif adapté à chaque entreprise.</p>
+        <div className="project__cta">
+          <button type="button" className="btn" onClick={() => onOpen("azura")}>
+            Découvrir la trajectoire <Arrow />
+          </button>
+          <Link to="/diagnostic" className="btn btn--ghost">
+            Lancer mon diagnostic IA
+          </Link>
         </div>
       </Beat>
     );
@@ -249,50 +266,22 @@ function ProjectBeat({
 
   if (id === "consolid3") {
     return (
-      <Beat id="consolid3" className="beat--wide beat--consolid3">
-        <div className="beat__col">
-          <p className="eyebrow" style={{ marginTop: 0 }}>Accompagnement sur mesure</p>
-          <h2 className="project__title project__title--md">{p.title}</h2>
-          <p className="project__tag">{p.tagline}</p>
-          <p className="project__desc">{p.desc}</p>
-          <div className="consolid-interactive" role="tablist" aria-label="Les trois niveaux Consolid3">
-            {CONSOLID3_INTERACTIVE.map((blk) => {
-              const active = selectedConsolid3 === blk.id;
-              return (
-                <button
-                  key={blk.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={`consolid-pill ${active ? "is-on" : ""}`}
-                  onMouseEnter={() => setSelectedConsolid3(blk.id)}
-                  onClick={() => setSelectedConsolid3(blk.id)}
-                >
-                  <small>{blk.num} - {blk.name}</small>
-                  <strong>{blk.role}</strong>
-                  <span>« {blk.question} »</span>
-                  {active && (
-                    <ul>
-                      {blk.bullets.map((b) => (
-                        <li key={b}>{b}</li>
-                      ))}
-                    </ul>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <div className="project__cta">
-            <Link to="/diagnostic" className="btn">
-              Réaliser mon diagnostic IA <Arrow />
-            </Link>
-            <Link to="/consolid3" className="btn btn--ghost">
-              Découvrir les accompagnements
-            </Link>
-            <button type="button" className="btn btn--ghost" onClick={() => onOpen("consolid3")}>
-              Comparer les niveaux
-            </button>
-          </div>
+      <Beat id="consolid3" className="beat--project">
+        <p className="eyebrow" style={{ marginTop: 0 }}>Accompagnement sur mesure</p>
+        <h2 className="project__title project__title--md">{p.title}</h2>
+        <p className="project__tag">{p.tagline}</p>
+        <p className="project__desc">{p.desc}</p>
+        <p className="cap-note">Survolez ou cliquez directement sur les 3 blocs 3D pour explorer chaque niveau.</p>
+        <div className="project__cta">
+          <Link to="/diagnostic" className="btn">
+            Réaliser mon diagnostic IA <Arrow />
+          </Link>
+          <Link to="/consolid3" className="btn btn--ghost">
+            Découvrir les accompagnements
+          </Link>
+          <button type="button" className="btn btn--ghost" onClick={() => onOpen("consolid3")}>
+            Comparer les niveaux
+          </button>
         </div>
       </Beat>
     );
@@ -307,10 +296,10 @@ function ProjectBeat({
       <p className="project__desc">{p.desc}</p>
       <div className="deploy-steps">
         {[
-          { n: "01", t: "Analyser", d: "Comprendre les besoins, processus, contraintes et objectifs de l'entreprise." },
-          { n: "02", t: "Concevoir", d: "Choisir les bons outils et construire une solution adaptée à l'existant." },
-          { n: "03", t: "Déployer", d: "Intégrer, tester, sécuriser et former les collaborateurs." },
-          { n: "04", t: "Valider", d: "Vérifier l'adoption, les performances et les résultats avant généralisation." },
+          { n: "01", t: "Analyser", d: "Comprendre besoins, processus et contraintes." },
+          { n: "02", t: "Concevoir", d: "Choisir les bons outils adaptés à l'existant." },
+          { n: "03", t: "Déployer", d: "Intégrer, sécuriser et former les équipes." },
+          { n: "04", t: "Valider", d: "Vérifier l'adoption et les résultats." },
         ].map((st) => (
           <div key={st.n} className="deploy-step">
             <small>{st.n}</small>
@@ -382,23 +371,63 @@ export default function Atelier() {
     let raf = 0;
     let last = -1;
     const beats = Array.from(overlay.current?.querySelectorAll<HTMLElement>("[data-beat]") ?? []);
+    const pinEls = new Map<MarkerId, { card: HTMLElement; line: SVGLineElement; dot: SVGCircleElement }>();
+    for (const m of SCENE_MARKERS) {
+      const card = overlay.current?.querySelector<HTMLElement>(`[data-pin-card="${m.id}"]`);
+      const line = overlay.current?.querySelector<SVGLineElement>(`[data-pin-line="${m.id}"]`);
+      const dot = overlay.current?.querySelector<SVGCircleElement>(`[data-pin-dot="${m.id}"]`);
+      if (card && line && dot) pinEls.set(m.id, { card, line, dot });
+    }
+
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const c = store.c;
       for (const el of beats) {
         const [a, b] = BEATS[el.dataset["beat"] ?? ""] ?? [0, 0];
         const o = clamp01((c - a) / FADE) * clamp01((b - c) / FADE);
-        const p = clamp01((c - a) / Math.max(0.01, b - a));
         el.style.opacity = String(o);
         el.style.setProperty("--out", String(1 - o));
-        el.style.setProperty("--p", String(p));
         el.classList.toggle("is-on", o > 0.5);
-        // Révélation progressive sans re-render React
-        el.classList.toggle("s1", p >= 0.04);
-        el.classList.toggle("s2", p >= 0.22);
-        el.classList.toggle("s3", p >= 0.42);
-        el.classList.toggle("s4", p >= 0.62);
       }
+
+      // Positionne chaque point & flèche exactement sur l'objet 3D projeté à l'écran
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const desktop = w > 960;
+      for (const spec of SCENE_MARKERS) {
+        const refs = pinEls.get(spec.id);
+        if (!refs) continue;
+        const proj = store.markerScreen[spec.id];
+        const show = proj.visible && panel === null && desktop;
+        refs.card.classList.toggle("is-on", show);
+        refs.line.style.opacity = show ? "1" : "0";
+        refs.dot.style.opacity = show ? "1" : "0";
+        if (!show) continue;
+
+        const isPillar = spec.id.startsWith("pillar-");
+        if (isPillar) {
+          const idx = Number(spec.id.split("-")[1]) - 1;
+          refs.card.classList.toggle("is-selected", idx === store.activePillar);
+        }
+
+        const cw = 216;
+        const ch = 82;
+        const tx = clamp(proj.x + spec.dx - cw / 2, 24, w - cw - 68);
+        const ty = clamp(proj.y + spec.dy - ch / 2, 92, h - ch - 36);
+        refs.card.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+
+        // Point d'attache de la ligne sur le bord le plus proche de la carte
+        const ax = proj.x < tx ? tx : proj.x > tx + cw ? tx + cw : tx + cw / 2;
+        const ay = proj.y < ty ? ty : proj.y > ty + ch ? ty + ch : ty + ch / 2;
+
+        refs.dot.setAttribute("cx", proj.x.toFixed(1));
+        refs.dot.setAttribute("cy", proj.y.toFixed(1));
+        refs.line.setAttribute("x1", proj.x.toFixed(1));
+        refs.line.setAttribute("y1", proj.y.toFixed(1));
+        refs.line.setAttribute("x2", ax.toFixed(1));
+        refs.line.setAttribute("y2", ay.toFixed(1));
+      }
+
       const n = Math.round(c);
       const d = n >= 4 && n <= 8 ? Math.abs(c - n) : 1;
       if (veil.current) veil.current.style.opacity = String(1 - clamp01((d - 0.015) / 0.05));
@@ -413,7 +442,7 @@ export default function Atelier() {
       window.removeEventListener("scroll", readScroll);
       window.removeEventListener("resize", readScroll);
     };
-  }, [webgl]);
+  }, [webgl, panel]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("is-locked", panel !== null);
@@ -447,6 +476,29 @@ export default function Atelier() {
       <div ref={overlay} className="overlay">
         <SiteHeader floating onBrandClick={() => go(0)} onContactClick={() => go(8.9)} />
 
+        {/* Calque SVG + étiquettes ancrées directement sur les coordonnées 3D de la pierre, du yacht, de l'architecture et des piliers */}
+        <svg className="pin-svg" aria-hidden="true">
+          {SCENE_MARKERS.map((m) => (
+            <g key={m.id}>
+              <line data-pin-line={m.id} className="pin-line" x1="0" y1="0" x2="0" y2="0" style={{ opacity: 0 }} />
+              <circle data-pin-dot={m.id} className="pin-dot" cx="0" cy="0" r="4.5" style={{ opacity: 0 }} />
+            </g>
+          ))}
+        </svg>
+        <div className="pin-cards" aria-hidden="true">
+          {SCENE_MARKERS.map((m) => {
+            const copy = MARKER_COPY[m.id];
+            return (
+              <div key={m.id} data-pin-card={m.id} className="pin-card">
+                <small>{copy.kicker}</small>
+                <strong>{copy.title}</strong>
+                <p>{copy.text}</p>
+                {copy.footer && <em>{copy.footer}</em>}
+              </div>
+            );
+          })}
+        </div>
+
         <nav className="glass rail" aria-label="Chapitres">
           {CHAPTERS.map((name, i) => (
             <button key={name} className={i === chapter ? "is-active" : ""} onClick={() => go(CHAPTER_TARGETS[i] ?? 0)} aria-label={`${name}, chapitre ${i + 1}`} aria-current={i === chapter ? "step" : undefined}>
@@ -473,7 +525,7 @@ export default function Atelier() {
           </h1>
           <p className="hero__sub">L'IA ne transforme pas votre entreprise. Elle transforme votre mardi matin.</p>
           <div className="hero__cta">
-            <button className="btn" onClick={() => scrollToChapter(1, true)}>
+            <button className="btn" onClick={() => scrollToChapter(1.25, true)}>
               Découvrir la vision <Arrow />
             </button>
             <Link to="/diagnostic" className="btn btn--ghost">
@@ -485,53 +537,17 @@ export default function Atelier() {
           </div>
         </Beat>
 
-        {/* PAGE 02 - ATRIUM + 4 ANNOTATIONS SUR LA PIERRE */}
-        <Beat id="atrium" className="beat--wide beat--atrium">
-          <div className="beat__col">
-            <h2>
-              Une seule pierre
-              <br />
-              suspendue dans la lumière.
-            </h2>
-            <p>Chaque transformation commence par une observation précise de vos usages, de votre temps et de vos priorités.</p>
-            <Link to="/diagnostic" className="btn">
-              Lancer le diagnostic <Arrow />
-            </Link>
-          </div>
-          <div className="annot-layer annot-layer--stone" aria-label="Les quatre repères sur la pierre">
-            <div className="annot-card annot-card--s1">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>01 - VOS USAGES</small>
-              <strong>Comment votre entreprise utilise-t-elle déjà l'IA ?</strong>
-              <p>Outils utilisés, pratiques des collaborateurs et niveau de maîtrise.</p>
-              <em>Information recueillie dans le diagnostic.</em>
-            </div>
-            <div className="annot-card annot-card--s2">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>02 - VOTRE TEMPS</small>
-              <strong>Où perdez-vous le plus de temps ?</strong>
-              <p>Tâches répétitives, saisies manuelles, recherches d'informations et relances.</p>
-              <em>Identification des processus à étudier.</em>
-            </div>
-            <div className="annot-card annot-card--s3">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>03 - VOS POINTS DE VIGILANCE</small>
-              <strong>Vos usages sont-ils suffisamment encadrés ?</strong>
-              <p>Données sensibles, règles internes, accès et validation humaine.</p>
-              <em>Points à approfondir avec AXEM.</em>
-            </div>
-            <div className="annot-card annot-card--s4">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>04 - VOTRE POTENTIEL</small>
-              <strong>Quelles améliorations sont envisageables ?</strong>
-              <p>Formation, automatisation et solutions IA adaptées à votre activité.</p>
-              <em>Premières pistes à valider avec AXEM.</em>
-            </div>
-          </div>
+        {/* PAGE 02 - ATRIUM (les 4 points blancs s'affichent directement sur la pierre suspendue) */}
+        <Beat id="atrium" className="beat--note">
+          <h2>
+            Une seule pierre
+            <br />
+            suspendue dans la lumière.
+          </h2>
+          <p>Faites défiler : chaque point d'analyse apparaît directement sur la pierre pour révéler vos usages, votre temps et votre potentiel IA.</p>
+          <Link to="/diagnostic" className="btn">
+            Lancer le diagnostic <Arrow />
+          </Link>
         </Beat>
 
         {/* PAGE 03 - ESCALIER */}
@@ -550,14 +566,14 @@ export default function Atelier() {
           <h2>Chaque transformation commence par une direction.</h2>
         </Beat>
 
-        {/* PAGE 05 - CAP 12 MOIS */}
-        <ProjectBeat id="azura" right onOpen={setPanel} />
+        {/* PAGE 05 - CAP 12 MOIS (les 4 points blancs sont ancrés directement sur le yacht au scroll) */}
+        <ProjectBeat id="azura" onOpen={setPanel} />
 
         <Beat id="breath" className="beat--line">
           <h2>Structurer avant d'accélérer.</h2>
         </Beat>
 
-        {/* PAGE 06 - CONSOLID3 */}
+        {/* PAGE 06 - CONSOLID3 (sans 3 blocs dupliqués : les infos sont directement sur les 3 piliers 3D) */}
         <ProjectBeat id="consolid3" onOpen={setPanel} />
 
         <Beat id="seam" className="beat--line">
@@ -576,50 +592,18 @@ export default function Atelier() {
         <ProjectBeat id="axem" right onOpen={setPanel} />
 
         {/* PAGE 08 - L'IA ÉVOLUE. VOTRE ENTREPRISE AUSSI. */}
-        <Beat id="studio" className="beat--wide beat--studio">
-          <div className="annot-layer annot-layer--cycle" aria-label="Cycle d'amélioration continue AXEM">
-            <div className="annot-card annot-card--s1">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>01 - SURVEILLER</small>
-              <strong>Les anomalies sont détectées et traitées.</strong>
-              <p>Contrôler le fonctionnement des automatisations, détecter les erreurs et suivre les incidents.</p>
-            </div>
-            <div className="annot-card annot-card--s2">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>02 - MAINTENIR ET METTRE À JOUR</small>
-              <strong>Les solutions restent compatibles avec votre environnement.</strong>
-              <p>Adapter les flux lorsque vos logiciels, API, modèles IA ou processus évoluent.</p>
-            </div>
-            <div className="annot-card annot-card--s3">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>03 - ACCOMPAGNER LES ÉQUIPES</small>
-              <strong>Vos collaborateurs ne sont jamais laissés seuls face aux outils.</strong>
-              <p>Répondre aux questions, former les nouveaux arrivants et actualiser les bonnes pratiques.</p>
-            </div>
-            <div className="annot-card annot-card--s4">
-              <span className="annot-line" aria-hidden="true" />
-              <span className="annot-dot" aria-hidden="true" />
-              <small>04 - MESURER ET AMÉLIORER</small>
-              <strong>Les résultats sont analysés et les prochaines actions définies.</strong>
-              <p>Faire des bilans, analyser les indicateurs et identifier les prochaines optimisations.</p>
-            </div>
-          </div>
-
+        <Beat id="studio" className="beat--card beat--right">
           <Glass className="studio-card">
             <p className="eyebrow" style={{ marginTop: 0 }}>Accompagnement dans la durée</p>
             <h2>L'IA évolue. Votre entreprise aussi.</h2>
             <p>
-              Nous ne nous arrêtons pas à l'installation. Nous assurons le suivi, l'évolution et l'amélioration des solutions déployées pour qu'elles restent utiles, fiables et adaptées à votre activité.
+              Nous ne nous arrêtons pas à l'installation. Nous assurons le suivi, l'évolution et l'amélioration des solutions déployées pour qu'elles restent utiles et fiables.
             </p>
             <p className="gold-title">Votre IA mérite un suivi, pas seulement une installation.</p>
             <ul className="studio-bullets">
-              <li>Point de suivi mensuel et surveillance des automatisations installées.</li>
-              <li>Gestion des incidents et mises à jour selon le périmètre contractuel.</li>
-              <li>Revue trimestrielle des résultats et actualisation des règles IA.</li>
-              <li>Recommandations continues d'amélioration.</li>
+              <li>Point de suivi mensuel et surveillance des automatisations.</li>
+              <li>Gestion des incidents et mises à jour selon périmètre contractuel.</li>
+              <li>Revue trimestrielle des résultats et charte IA actualisée.</li>
             </ul>
             <div className="project__cta">
               <Link to="/consolid3" className="btn">
@@ -647,7 +631,7 @@ export default function Atelier() {
               Identifiez les opportunités d'IA et d'automatisation dans votre entreprise grâce à un diagnostic de 2 minutes.
             </p>
             <p>
-              Pas besoin de maîtriser l'IA pour savoir où elle peut vous aider. Décrivez votre organisation, vos outils et vos difficultés. AXEM vous aide à identifier les premières pistes d'amélioration.
+              Pas besoin de maîtriser l'IA pour savoir où elle peut vous aider. Décrivez votre organisation, vos outils et vos difficultés.
             </p>
             <div className="contact__grid">
               <Link to="/diagnostic">

@@ -5,7 +5,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { samplePath, type V3 } from "../paths";
-import { sceneOf, store } from "../store";
+import { SCENE_MARKERS, sceneOf, store } from "../store";
 import { Building } from "./Building";
 import { Azura, Consolid3Room, Gallery, Studio, Terrace } from "./Rooms";
 import { SceneGroup } from "./kit";
@@ -14,6 +14,7 @@ function Rig({ onReady }: { onReady: () => void }) {
   const p = useMemo<V3>(() => [0, 0, 0], []);
   const l = useMemo<V3>(() => [0, 0, 0], []);
   const look = useMemo(() => new THREE.Vector3(), []);
+  const proj = useMemo(() => new THREE.Vector3(), []);
   const frames = useRef(0);
   const scene = useThree((s) => s.scene);
   useFrame((st, delta) => {
@@ -25,13 +26,33 @@ function Rig({ onReady }: { onReady: () => void }) {
     const k = 1 - Math.exp(-dt * 6);
     store.yaw += (store.yawT - store.yaw) * k;
     store.pitch += (store.pitchT - store.pitch) * k;
-    samplePath(sceneOf(store.c), store.c, p, l);
+    const activeScene = sceneOf(store.c);
+    samplePath(activeScene, store.c, p, l);
     const cam = st.camera;
     cam.position.set(p[0], p[1], p[2]);
     look.set(l[0] - p[0], l[1] - p[1], l[2] - p[2]).normalize();
     const yaw = Math.atan2(-look.x, -look.z) + store.yaw + store.mx * -0.02;
     const pitch = Math.asin(look.y) + store.pitch + store.my * 0.012;
     cam.rotation.set(pitch, yaw, 0, "YXZ");
+    cam.updateMatrixWorld();
+
+    const w = st.size.width;
+    const h = st.size.height;
+    for (const m of SCENE_MARKERS) {
+      const target = store.markerScreen[m.id];
+      if (m.scene !== activeScene || store.c < m.minC || store.c > m.maxC) {
+        target.visible = false;
+        continue;
+      }
+      proj.set(m.pos[0], m.pos[1], m.pos[2]).project(cam);
+      const sx = (proj.x * 0.5 + 0.5) * w;
+      const sy = (-proj.y * 0.5 + 0.5) * h;
+      const inBounds = proj.z < 1 && sx >= 24 && sx <= w - 24 && sy >= 74 && sy <= h - 24;
+      target.x = sx;
+      target.y = sy;
+      target.visible = inBounds;
+    }
+
     if (++frames.current === 2 && scene.environment) onReady();
     else if (frames.current >= 2 && !scene.environment) frames.current = 1;
   });

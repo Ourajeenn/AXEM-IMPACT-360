@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import cinzel from "@/assets/cinzel-400.ttf.asset.json";
@@ -7,7 +7,7 @@ import inter from "@/assets/inter-300.ttf.asset.json";
 import { BRAND, BRAND_FULL } from "../data";
 import type { V3 } from "../paths";
 import { store } from "../store";
-import { B, Inst, M, Mountains, Sky, Water, glow, inScene, rng, useCanvasTex } from "./kit";
+import { B, Inst, M, Mountains, ScrollDot, Sky, Water, glow, inScene, rng, useCanvasTex } from "./kit";
 
 const WARM = "#ffd7a3";
 const LINE = "#fff0d4";
@@ -122,6 +122,10 @@ export function Azura() {
           <B p={[-3.5, 10.62, 0]} s={[0.1, 0.1, 0.1]} m={glow("#ff5a4a", 3)} cast={false} />
         </group>
       </group>
+      <ScrollDot id="yacht-1" size={0.22} color="#fff3d6" />
+      <ScrollDot id="yacht-2" size={0.22} color="#fff3d6" />
+      <ScrollDot id="yacht-3" size={0.22} color="#fff3d6" />
+      <ScrollDot id="yacht-4" size={0.22} color="#fff3d6" />
     </>
   );
 }
@@ -142,13 +146,154 @@ void main(){
   gl_FragColor=vec4(r<R-.01?vec3(0.):col,alpha);
 }`;
 
-const CONSOLID3_PILLARS: { x: number; h: number; num: string; label: string; sub: string }[] = [
-  { x: -0.96, h: 1.35, num: "01", label: "ESSENTIEL", sub: "STRUCTURER" },
-  { x: 0, h: 1.7, num: "02", label: "PERFORMANCE", sub: "AUTOMATISER" },
-  { x: 0.96, h: 2.05, num: "03", label: "PARTENAIRE", sub: "PILOTER" },
+const CONSOLID3_PILLARS: {
+  x: number;
+  h: number;
+  num: string;
+  label: string;
+  sub: string;
+  question: string;
+  bullets: string[];
+}[] = [
+  {
+    x: -0.96,
+    h: 1.35,
+    num: "01",
+    label: "ESSENTIEL",
+    sub: "Structurer et sécuriser",
+    question: "Vos usages sont-ils sécurisés et maîtrisés ?",
+    bullets: [
+      "Évaluer les usages de l'IA.",
+      "Identifier les risques.",
+      "Définir les règles internes.",
+      "Former les équipes aux bons usages.",
+    ],
+  },
+  {
+    x: 0,
+    h: 1.7,
+    num: "02",
+    label: "PERFORMANCE",
+    sub: "Automatiser et optimiser",
+    question: "Quelles tâches peuvent réellement être automatisées ?",
+    bullets: [
+      "Identifier les tâches répétitives.",
+      "Construire des automatisations.",
+      "Intégrer les outils aux processus.",
+      "Mesurer les gains réellement obtenus.",
+    ],
+  },
+  {
+    x: 0.96,
+    h: 2.05,
+    num: "03",
+    label: "PARTENAIRE",
+    sub: "Piloter et faire évoluer",
+    question: "Comment faire évoluer votre stratégie dans le temps ?",
+    bullets: [
+      "Définir une feuille de route IA.",
+      "Mettre en place une gouvernance.",
+      "Suivre les indicateurs.",
+      "Organiser l'amélioration continue.",
+    ],
+  },
 ];
 
+function PillarFacePlate({
+  pillar,
+  active,
+  onSelect,
+}: {
+  pillar: (typeof CONSOLID3_PILLARS)[number];
+  active: boolean;
+  onSelect: () => void;
+}) {
+  const tex = useCanvasTex(480, Math.round(pillar.h * 520), (g, w, h) => {
+    g.fillStyle = "#0e0c0a";
+    g.fillRect(0, 0, w, h);
+
+    g.strokeStyle = active ? "#ffd29b" : "rgba(217, 184, 140, 0.35)";
+    g.lineWidth = active ? 4 : 2;
+    g.strokeRect(10, 10, w - 20, h - 20);
+
+    // En-tête : numéro + titre + rôle
+    g.textAlign = "center";
+    g.fillStyle = "#d9b88c";
+    g.font = "500 44px Cinzel, serif";
+    g.fillText(pillar.num, w / 2, 74);
+
+    g.fillStyle = "#f4efe7";
+    g.font = "600 32px Cinzel, serif";
+    g.fillText(pillar.label, w / 2, 124);
+
+    g.fillStyle = "#b99b75";
+    g.font = "500 21px Inter, sans-serif";
+    g.fillText(pillar.sub, w / 2, 160);
+
+    // Ligne horizontale dorée
+    g.strokeStyle = "rgba(255, 186, 122, 0.72)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(28, 188);
+    g.lineTo(w - 28, 188);
+    g.stroke();
+
+    // 4 puces directement sur la façade du bloc
+    g.textAlign = "left";
+    g.fillStyle = "#e6dfd4";
+    g.font = "400 22px Inter, sans-serif";
+    let py = 236;
+    const step = Math.min(78, (h - 270) / pillar.bullets.length);
+    for (const line of pillar.bullets) {
+      g.fillStyle = "#d9b88c";
+      g.fillText("•", 28, py);
+      g.fillStyle = "#efe9df";
+      // Découpe simple sur 2 lignes max
+      const words = line.split(" ");
+      let cur = "";
+      let lineY = py;
+      for (const word of words) {
+        const test = cur ? `${cur} ${word}` : word;
+        if (g.measureText(test).width > w - 82 && cur) {
+          g.fillText(cur, 50, lineY);
+          cur = word;
+          lineY += 26;
+        } else {
+          cur = test;
+        }
+      }
+      if (cur) g.fillText(cur, 50, lineY);
+      py += Math.max(step, lineY - py + 34);
+    }
+  });
+
+  return (
+    <mesh
+      position={[0, pillar.h / 2, 0.184]}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect();
+      }}
+    >
+      <planeGeometry args={[0.72, pillar.h - 0.08]} />
+      <meshStandardMaterial
+        map={tex}
+        emissiveMap={tex}
+        emissive="#ffffff"
+        emissiveIntensity={active ? 0.92 : 0.62}
+        roughness={0.35}
+        metalness={0.2}
+      />
+    </mesh>
+  );
+}
+
 export function Consolid3Room() {
+  const [selected, setSelected] = useState<0 | 1 | 2>(1);
   const corona = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -168,8 +313,12 @@ export function Consolid3Room() {
     if (!inScene(2)) return;
     corona.uniforms["uTime"]!.value = st.clock.elapsedTime;
     if (seam.current) seam.current.visible = store.c > 5.84;
-    if (pillars.current) pillars.current.rotation.y = Math.sin(st.clock.elapsedTime * 0.28) * 0.08 - 0.12;
+    if (pillars.current) pillars.current.rotation.y = Math.sin(st.clock.elapsedTime * 0.25) * 0.05 - 0.1;
   });
+  const selectPillar = (idx: 0 | 1 | 2) => {
+    setSelected(idx);
+    store.activePillar = idx;
+  };
   return (
     <>
       <Sky top="#000000" hor="#120a04" moon={[0, -1, 0]} stars={1} />
@@ -186,29 +335,25 @@ export function Consolid3Room() {
       <B p={[0.45, 0.2, -6]} s={[3.4, 0.4, 1.6]} m={M("black")} />
       <B p={[0.45, 0.425, -6]} s={[2.8, 0.05, 0.78]} m={glow("#ff9a4a", 1.4)} cast={false} />
       <group ref={pillars} position={[0.45, 0.45, -6]}>
-        {CONSOLID3_PILLARS.map((p) => (
-          <group key={p.num} position={[p.x, 0, 0]}>
-            <B p={[0, p.h / 2, 0]} s={[0.76, p.h, 0.36]} m={monolith} />
-            <B p={[0, p.h + 0.025, 0]} s={[0.78, 0.04, 0.38]} m={M("bronze")} />
-            <B p={[0, p.h / 2, 0.188]} s={[0.72, 0.014, 0.01]} m={glow("#ffba7a", 1.7)} cast={false} />
-            <Text font={cinzel.url} position={[0, p.h - 0.22, 0.19]} fontSize={0.11} letterSpacing={0.2} anchorX="center">
-              {p.num}
-              <meshBasicMaterial color={[2.2, 1.65, 1.05]} toneMapped={false} />
-            </Text>
-            <Text font={cinzel.url} position={[0, p.h / 2 + 0.12, 0.19]} fontSize={0.066} letterSpacing={0.14} anchorX="center">
-              {p.label}
-              <meshBasicMaterial color={[2.0, 1.8, 1.5]} toneMapped={false} />
-            </Text>
-            <Text font={inter.url} position={[0, p.h / 2 - 0.11, 0.19]} fontSize={0.048} letterSpacing={0.14} anchorX="center" color="#d4b995">
-              {p.sub}
-            </Text>
-          </group>
-        ))}
+        {CONSOLID3_PILLARS.map((p, idx) => {
+          const i = idx as 0 | 1 | 2;
+          const isSel = selected === i;
+          return (
+            <group key={p.num} position={[p.x, 0, 0]}>
+              <B p={[0, p.h / 2, 0]} s={[0.76, p.h, 0.36]} m={monolith} />
+              <B p={[0, p.h + 0.025, 0]} s={[0.78, 0.04, 0.38]} m={isSel ? glow("#ffd29b", 2.4) : M("bronze")} />
+              <PillarFacePlate pillar={p} active={isSel} onSelect={() => selectPillar(i)} />
+            </group>
+          );
+        })}
         <Text font={cinzel.url} position={[0, 2.48, 0.16]} fontSize={0.145} letterSpacing={0.36} anchorX="center">
           CONSOLID3
           <meshBasicMaterial color={[2.4, 1.85, 1.2]} toneMapped={false} />
         </Text>
       </group>
+      <ScrollDot id="pillar-1" size={0.045} color="#ffd7a3" />
+      <ScrollDot id="pillar-2" size={0.045} color="#ffd7a3" />
+      <ScrollDot id="pillar-3" size={0.045} color="#ffd7a3" />
       <B p={[10.4, 0.012, -6.4]} s={[14, 0.012, 0.03]} m={glow(LINE, 2)} cast={false} />
       {/* the seam */}
       <group ref={seam} visible={false}>
@@ -367,6 +512,10 @@ export function Studio() {
           ))}
         </group>
       </group>
+      <ScrollDot id="studio-1" size={0.06} color="#fff3d6" />
+      <ScrollDot id="studio-2" size={0.06} color="#fff3d6" />
+      <ScrollDot id="studio-3" size={0.06} color="#fff3d6" />
+      <ScrollDot id="studio-4" size={0.06} color="#fff3d6" />
     </>
   );
 }

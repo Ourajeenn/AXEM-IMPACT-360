@@ -8,7 +8,7 @@ import inter from "@/assets/inter-300.ttf.asset.json";
 import { BRAND_FULL } from "../data";
 import { RISE, RUN, STAIR_Z0, STEP_N, stairY, type V3 } from "../paths";
 import { store } from "../store";
-import { B, Inst, M, Mountains, Sky, clamp01, glow, inScene, rng, useCanvasTex } from "./kit";
+import { B, Inst, M, Mountains, ScrollDot, Sky, clamp01, glow, inScene, rng, useCanvasTex } from "./kit";
 
 const WARM = "#ffd7a3";
 const LINE = "#fff0d4";
@@ -521,6 +521,10 @@ export function Building() {
       <mesh ref={stoneRef} geometry={stone} position={[4.5, 5.2, -8]} castShadow>
         <meshStandardMaterial color="#35383a" roughness={0.85} metalness={0.1} />
       </mesh>
+      <ScrollDot id="stone-1" size={0.055} />
+      <ScrollDot id="stone-2" size={0.055} />
+      <ScrollDot id="stone-3" size={0.055} />
+      <ScrollDot id="stone-4" size={0.055} />
       <B p={[4.5, 7.9, -8]} s={[0.012, 2.2, 0.012]} m={M("black")} cast={false} />
       <mesh position={[4.5, 0.08, -8]} rotation-x={Math.PI / 2} scale={[1, 1, 0.6]} material={M("panel")}>
         <torusGeometry args={[1.95, 0.13, 8, 64]} />
@@ -563,6 +567,10 @@ export function Building() {
       <pointLight position={[0, 12, -50.6]} intensity={26} distance={9} color="#ffc98a" />
       <AuraPoster />
       <Island />
+      <ScrollDot id="method-1" size={0.05} color="#fff0d4" />
+      <ScrollDot id="method-2" size={0.05} color="#fff0d4" />
+      <ScrollDot id="method-3" size={0.05} color="#fff0d4" />
+      <ScrollDot id="method-4" size={0.05} color="#fff0d4" />
     </>
   );
 }
