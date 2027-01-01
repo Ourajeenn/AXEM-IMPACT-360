@@ -119,7 +119,7 @@ function Fallback() {
     <main className="doc">
       <p className="wordmark">{BRAND}</p>
       <h1>Bâtir aujourd'hui la croissance de demain.</h1>
-      <p className="doc__lead">Une vision immersive pour explorer les nouvelles opportunités de développement d'AXEM IA. Votre navigateur ne peut pas afficher la promenade en 3D : voici l'atelier sur papier.</p>
+      <p className="doc__lead">Une vision immersive pour explorer les nouvelles opportunités de développement d'AXEM IMPACT -360. Votre navigateur ne peut pas afficher la promenade en 3D : voici l'atelier sur papier.</p>
       {Object.values(PROJECTS).map((p) => (
         <article key={p.id}>
           <h2>{p.title}</h2>
@@ -242,7 +242,7 @@ export default function Atelier() {
               </span>
             ))}
           </h1>
-          <p className="hero__sub">Une vision immersive pour explorer les nouvelles opportunités de développement d'AXEM IA.</p>
+          <p className="hero__sub">Une vision immersive pour explorer les nouvelles opportunités de développement d'AXEM IMPACT -360.</p>
           <div className="hero__cta">
             <button className="btn" onClick={() => scrollToChapter(1, true)}>
               Découvrir la vision <Arrow />
