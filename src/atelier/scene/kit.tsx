@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { SCENE_MARKERS, sceneOf, store, type MarkerId } from "../store";
 import type { V3 } from "../paths";
@@ -45,7 +45,7 @@ function speck(g: CanvasRenderingContext2D, w: number, h: number, seed = 1) {
     g.fillStyle = grd;
     g.fillRect(x - s, y - s, s * 2, s * 2);
   }
-  for (let i = 0; i < 14000; i++) {
+  for (let i = 0; i < 3200; i++) {
     const v = r() > 0.5 ? 255 : 0;
     g.fillStyle = `rgba(${v},${v},${v},${0.03 + r() * 0.07})`;
     g.fillRect(r() * w, r() * h, 1 + r() * 1.5, 1 + r() * 1.5);
@@ -53,15 +53,15 @@ function speck(g: CanvasRenderingContext2D, w: number, h: number, seed = 1) {
 }
 
 const canvases: Record<string, () => HTMLCanvasElement> = {
-  speck: () => makeCanvas(512, 512, (g, w, h) => speck(g, w, h, 3)),
+  speck: () => makeCanvas(256, 256, (g, w, h) => speck(g, w, h, 3)),
   board: () =>
-    makeCanvas(512, 512, (g, w, h) => {
+    makeCanvas(256, 256, (g, w, h) => {
       speck(g, w, h, 7);
       const r = rng(11);
       for (let b = 0; b < 8; b++) {
-        const y = b * 64;
+        const y = b * 32;
         g.fillStyle = `rgba(0,0,0,${r() * 0.07})`;
-        g.fillRect(0, y, w, 64);
+        g.fillRect(0, y, w, 32);
         g.fillStyle = "rgba(0,0,0,0.42)";
         g.fillRect(0, y, w, 2);
         g.fillStyle = "rgba(255,255,255,0.22)";
@@ -183,15 +183,22 @@ export function Inst({ count, m, set, geometry = unitBox }: { count: number; m: 
   return <instancedMesh ref={ref} args={[geometry, m, count]} castShadow receiveShadow />;
 }
 
-/** One room of the walk; drawn only while the camera is in it. */
+/** One room of the walk; mounted only when reached or after initial idle warm-up so startup stays instant. */
 export function SceneGroup({ i, children }: { i: number; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
+  const [mounted, setMounted] = useState(i === 0);
+  useEffect(() => {
+    if (mounted) return;
+    const t = window.setTimeout(() => setMounted(true), 450 + i * 220);
+    return () => window.clearTimeout(t);
+  }, [i, mounted]);
   useFrame(() => {
+    if (!mounted && Math.abs(sceneOf(store.c) - i) <= 1) setMounted(true);
     if (ref.current) ref.current.visible = sceneOf(store.c) === i;
   });
   return (
     <group ref={ref} visible={i === 0}>
-      {children}
+      {mounted ? children : null}
     </group>
   );
 }

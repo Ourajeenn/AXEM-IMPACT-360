@@ -271,7 +271,7 @@ body {
 .index button { display: flex; gap: 26px; align-items: baseline; width: 100%; padding: 16px 0; border-bottom: 1px solid var(--hair) !important; font-size: 28px !important; font-weight: 200 !important; text-align: left; transition: color 0.3s var(--ease), padding 0.3s var(--ease); }
 .index button:hover { color: var(--bronze-hi) !important; padding-left: 10px; }
 .index span { font-size: 11px; font-weight: 400; color: var(--limestone); }
-.loader { position: fixed; inset: 0; z-index: 60; background: var(--basalt); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 10px; font-weight: 400; letter-spacing: 0.3em; text-transform: uppercase; color: var(--limestone); transition: opacity 0.22s var(--ease), visibility 0.22s; }
+.loader { position: fixed; inset: 0; z-index: 60; background: var(--basalt); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 10px; font-weight: 400; letter-spacing: 0.3em; text-transform: uppercase; color: var(--limestone); transition: opacity 0.14s var(--ease), visibility 0.14s; }
 .loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
 .mark { width: 34px; height: 34px; color: var(--bronze-hi); }
 .loader__track { width: 230px; height: 1px; background: var(--hair); }

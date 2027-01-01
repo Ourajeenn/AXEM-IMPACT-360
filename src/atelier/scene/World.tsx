@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
@@ -16,7 +16,6 @@ function Rig({ onReady }: { onReady: () => void }) {
   const look = useMemo(() => new THREE.Vector3(), []);
   const proj = useMemo(() => new THREE.Vector3(), []);
   const frames = useRef(0);
-  const scene = useThree((s) => s.scene);
   useFrame((st, delta) => {
     const dt = Math.min(delta, 0.05);
     if (store.snap || Math.abs(store.target - store.c) > 1.2) {
@@ -53,8 +52,7 @@ function Rig({ onReady }: { onReady: () => void }) {
       target.visible = inBounds;
     }
 
-    if (++frames.current === 2 && scene.environment) onReady();
-    else if (frames.current >= 2 && !scene.environment) frames.current = 1;
+    if (++frames.current === 1) onReady();
   });
   return null;
 }
@@ -93,7 +91,7 @@ export default function World({ onReady }: { onReady: () => void }) {
     <div ref={wrap} className="stage">
       <Canvas shadows dpr={[1, 1.5]} camera={{ fov: 48, near: 0.1, far: 1200 }} gl={{ antialias: false, powerPreference: "high-performance" }}>
         <color attach="background" args={["#030405"]} />
-        <Environment resolution={128} environmentIntensity={0.3}>
+        <Environment resolution={64} frames={1} environmentIntensity={0.3}>
           <color attach="background" args={["#0b0e11"]} />
           <Lightformer intensity={2.2} color="#dfe8f0" position={[0, 6, -4]} scale={[12, 3, 1]} />
           <Lightformer intensity={1.6} color="#ffcf9a" position={[-6, 1, 2]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />

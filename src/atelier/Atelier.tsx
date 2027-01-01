@@ -323,7 +323,7 @@ function Fallback() {
     <main className="doc">
       <p className="wordmark">{BRAND}</p>
       <h1>Bâtir aujourd'hui la croissance de demain.</h1>
-      <p className="doc__lead">L'IA ne transforme pas votre entreprise. Elle transforme votre mardi matin.</p>
+      <p className="doc__lead">L'IA ne transforme pas votre entreprise. Elle transforme votre lundi matin.</p>
       <div className="result__actions">
         <Link to="/diagnostic" className="btn">Lancer le diagnostic IA</Link>
         <Link to="/cas-pratique" className="btn btn--ghost">Voir le cas pratique</Link>
@@ -434,8 +434,15 @@ export default function Atelier() {
       if (ch !== last) setChapter((last = ch));
     };
     tick();
+    const fallbackTimer = window.setTimeout(() => {
+      if (active) {
+        setAssets(4);
+        setReady(true);
+      }
+    }, 900);
     return () => {
       active = false;
+      window.clearTimeout(fallbackTimer);
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", readScroll);
       window.removeEventListener("resize", readScroll);
@@ -521,7 +528,7 @@ export default function Atelier() {
               </span>
             ))}
           </h1>
-          <p className="hero__sub">L'IA ne transforme pas votre entreprise. Elle transforme votre mardi matin.</p>
+          <p className="hero__sub">L'IA ne transforme pas votre entreprise. Elle transforme votre lundi matin.</p>
           <div className="hero__cta">
             <button className="btn" onClick={() => scrollToChapter(1.25, true)}>
               Découvrir la vision <Arrow />
