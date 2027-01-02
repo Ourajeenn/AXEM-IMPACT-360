@@ -15,9 +15,11 @@ import {
   Layers,
   LifeBuoy,
   Mail,
+  Menu,
   MonitorCheck,
   Sparkles,
   Wrench,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BRAND, BRAND_FULL } from "@/atelier/data";
@@ -125,14 +127,21 @@ export function SiteHeader({
   onContactClick?: () => void;
 }) {
   const [open, setOpen] = useState<DropdownId>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(null);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(null);
+        setMobileOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(null);
+      if (e.key === "Escape") {
+        setOpen(null);
+        setMobileOpen(false);
+      }
     };
     window.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
@@ -142,7 +151,10 @@ export function SiteHeader({
     };
   }, []);
 
-  const toggle = (id: Exclude<DropdownId, null>) => setOpen((cur) => (cur === id ? null : id));
+  const toggle = (id: Exclude<DropdownId, null>) => {
+    setMobileOpen(false);
+    setOpen((cur) => (cur === id ? null : id));
+  };
 
   return (
     <div ref={wrapRef} className={`mega-wrap ${floating ? "is-floating" : ""}`}>
@@ -184,7 +196,7 @@ export function SiteHeader({
         </nav>
 
         <div className="mega-actions">
-          <Link to="/diagnostic" className="mega-cta" onClick={() => setOpen(null)}>
+          <Link to="/diagnostic" className="mega-cta" onClick={() => { setOpen(null); setMobileOpen(false); }}>
             Diagnostic IA
           </Link>
           <button
@@ -192,6 +204,7 @@ export function SiteHeader({
             className={`mega-contact ${open === "contact" ? "is-open" : ""}`}
             aria-expanded={open === "contact"}
             onClick={() => {
+              setMobileOpen(false);
               if (onContactClick) {
                 setOpen(null);
                 onContactClick();
@@ -202,8 +215,70 @@ export function SiteHeader({
           >
             Contact <ChevronDown size={14} aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            className={`mega-burger ${mobileOpen ? "is-open" : ""}`}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            onClick={() => {
+              setOpen(null);
+              setMobileOpen((v) => !v);
+            }}
+          >
+            {mobileOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          </button>
         </div>
       </header>
+
+      {mobileOpen && (
+        <div className="mega-drawer" role="region" aria-label="Menu mobile">
+          <div className="mega-drawer__group">
+            <p className="mega-panel__kicker">NOS OFFRES - Commercial</p>
+            <div className="mega-drawer__links">
+              {OFFRE_CARDS.map((c) => (
+                <Link key={c.title} to={c.to} className="mega-drawer__item" onClick={() => setMobileOpen(false)}>
+                  <strong>{c.title}</strong>
+                  <span>{c.desc}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="mega-drawer__group">
+            <p className="mega-panel__kicker">NOS SERVICES - Opérationnel</p>
+            <div className="mega-drawer__links">
+              {SERVICE_CARDS.map((c) => (
+                <Link key={c.title} to={c.to} className="mega-drawer__item" onClick={() => setMobileOpen(false)}>
+                  <strong>{c.title}</strong>
+                  <span>{c.desc}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div className="mega-drawer__group">
+            <p className="mega-panel__kicker">NOTRE ACCOMPAGNEMENT & RESSOURCES</p>
+            <div className="mega-drawer__links">
+              {ACCOMPAGNEMENT_CARDS.map((c) => (
+                <Link key={c.title} to={c.to} className="mega-drawer__item" onClick={() => setMobileOpen(false)}>
+                  <strong>{c.title}</strong>
+                  <span>{c.desc}</span>
+                </Link>
+              ))}
+              <Link to="/portail" className="mega-drawer__item" onClick={() => setMobileOpen(false)}>
+                <strong>Portail client</strong>
+                <span>Suivi KPIs, tickets et espaces déployés</span>
+              </Link>
+              <a href={CAL_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="mega-drawer__item" onClick={() => setMobileOpen(false)}>
+                <strong>Prendre rendez-vous (30 min)</strong>
+                <span>Réserver un créneau sur Cal.com</span>
+              </a>
+              <a href={`mailto:${AXEM_EMAIL}`} className="mega-drawer__item" onClick={() => setMobileOpen(false)}>
+                <strong>{AXEM_EMAIL}</strong>
+                <span>Écrire directement à l'équipe AXEM</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {open === "offres" && (
         <div className="mega-panel" role="region" aria-label="Nos offres commerciales">

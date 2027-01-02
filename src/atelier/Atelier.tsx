@@ -392,19 +392,24 @@ export default function Atelier() {
         el.classList.toggle("is-on", o > 0.5);
       }
 
-      // Positionne chaque point & flèche exactement sur l'objet 3D projeté à l'écran
+      // Positionne chaque point & flèche sur desktop (> 960px), ou affiche le bandeau mobile/tablette (<= 960px)
       const w = window.innerWidth;
       const h = window.innerHeight;
       const desktop = w > 960;
+      const pinDock = overlay.current?.querySelector<HTMLElement>(".pin-cards");
+      if (pinDock) pinDock.classList.toggle("is-mobile", !desktop);
+
       for (const spec of SCENE_MARKERS) {
         const refs = pinEls.get(spec.id);
         if (!refs) continue;
         const proj = store.markerScreen[spec.id];
-        const show = proj.visible && panel === null && desktop;
-        refs.card.classList.toggle("is-on", show);
-        refs.line.style.opacity = show ? "1" : "0";
-        refs.dot.style.opacity = show ? "1" : "0";
-        if (!show) continue;
+        const inScrollWindow = store.c >= spec.minC && store.c <= spec.maxC;
+        const showDesktop = proj.visible && panel === null && desktop;
+        const showMobile = !desktop && panel === null && inScrollWindow;
+
+        refs.card.classList.toggle("is-on", showDesktop || showMobile);
+        refs.line.style.opacity = showDesktop ? "1" : "0";
+        refs.dot.style.opacity = showDesktop ? "1" : "0";
 
         const isPillar = spec.id.startsWith("pillar-");
         if (isPillar) {
@@ -412,7 +417,13 @@ export default function Atelier() {
           refs.card.classList.toggle("is-selected", idx === store.activePillar);
         }
 
-        const cw = 268;
+        if (!desktop) {
+          refs.card.style.transform = "";
+          continue;
+        }
+        if (!showDesktop) continue;
+
+        const cw = w >= 1800 ? 310 : 268;
         const ch = 96;
         const tx = clamp(proj.x + spec.dx - cw / 2, 24, w - cw - 68);
         const ty = clamp(proj.y + spec.dy - ch / 2, 92, h - ch - 36);
